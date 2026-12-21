@@ -13,7 +13,7 @@
 html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Tajawal',Tahoma,sans-serif;background:var(--bg);color:var(--text);min-height:100%}
-button,input{font-family:inherit;font-size:14px}button{cursor:pointer;border:0}
+button,input,select{font-family:inherit;font-size:14px}button{cursor:pointer;border:0}
 .sidebar{width:250px;background:#102b46;color:#fff;position:fixed;right:0;top:0;bottom:0;display:flex;flex-direction:column;padding:calc(22px + env(safe-area-inset-top,0px)) 16px calc(22px + env(safe-area-inset-bottom,0px));z-index:10}
 .brand{display:flex;align-items:center;gap:12px;padding:4px 8px 22px;border-bottom:1px solid rgba(255,255,255,.1)}
 .bi{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#20c5bd,#087b9b);display:grid;place-items:center;font-size:24px;font-weight:800}
@@ -40,8 +40,8 @@ h3{font-size:16px;font-weight:800;color:var(--head);margin-bottom:12px}
 th,td{padding:10px 8px;text-align:right;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--muted);font-weight:500}
 .btn{background:var(--teal);color:#fff;border-radius:10px;padding:10px 16px;font-weight:700}
 .btn.sm{padding:5px 10px;font-size:12px}.btn.red{background:var(--red)}.btn.gray{background:var(--in);color:var(--text);border:1px solid var(--bd)}
-input{background:var(--in);border:1px solid var(--bd);color:var(--text);border-radius:10px;padding:10px 12px;width:100%;outline:0}
-input:focus{border-color:var(--teal)}
+input,select{background:var(--in);border:1px solid var(--bd);color:var(--text);border-radius:10px;padding:10px 12px;width:100%;outline:0}
+input:focus,select:focus{border-color:var(--teal)}
 label{font-size:11px;color:var(--muted);display:block;margin-bottom:4px}
 .pos{display:grid;grid-template-columns:1.5fr 1fr;gap:15px;align-items:start}
 .pl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px;max-height:60vh;overflow:auto}
@@ -116,6 +116,12 @@ function dash(){
    '<div class="card"><h3>آخر الفواتير</h3>'+(rec?'<div class="tw"><table><tr><th>الفاتورة</th><th>الوقت</th><th>الأصناف</th><th>الإجمالي</th></tr>'+rec+'</table></div>':'<div class="empty">لا توجد فواتير بعد. ابدأ من الكاشير.</div>')+'</div>';
 }
 
+var FORMS=['أقراص','كبسولات','شراب','حقن','قطرة','مرهم','كريم','تحاميل','بخاخ','لصقة','محلول','مسحوق','أخرى'];
+var MAJORS=['علبة','باكيت','كرتونة','قنينة','عبوة','أنبوب','كيس'];
+var MINORS=['شريط','حبة','أمبولة','قنينة','أنبوب','كيس','فيال','عبوة'];
+function sel(id,arr){
+  return '<select id="'+id+'"><option value="">اختر...</option>'+arr.map(function(x){return '<option>'+x+'</option>'}).join('')+'</select>';
+}
 function prods(){
   $('#c').innerHTML = `
     <div class="card" style="margin-bottom:15px">
@@ -123,9 +129,9 @@ function prods(){
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">
         <div><label>اسم المنتج</label><input id="n" placeholder="اسم الدواء"></div>
         <div><label>الباركود</label><input id="bc" placeholder="باركود المنتج"></div>
-        <div><label>الشكل الدوائي</label><input id="form" placeholder="مثلاً: أقراص"></div>
-        <div><label>الوحدة الكبرى</label><input id="major" placeholder="مثلاً: باكيت"></div>
-        <div><label>الوحدة الصغرى</label><input id="minor" placeholder="مثلاً: شريط"></div>
+        <div><label>الشكل الدوائي</label>${sel('form',FORMS)}</div>
+        <div><label>الوحدة الكبرى</label>${sel('major',MAJORS)}</div>
+        <div><label>الوحدة الصغرى</label>${sel('minor',MINORS)}</div>
         <div><label>عدد الوحدات الصغرى داخل الكبرى</label><input id="units" type="number" min="1" placeholder="مثلاً: 10"></div>
       </div>
 
