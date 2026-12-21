@@ -52,7 +52,7 @@ label{font-size:11px;color:var(--muted);display:block;margin-bottom:4px}
 .tot{display:flex;justify-content:space-between;font-size:18px;font-weight:800;color:var(--head);margin:14px 0}
 .low{color:var(--red);font-weight:700}.empty{color:var(--muted);text-align:center;padding:22px}
 .toast{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:#102b46;color:#fff;padding:11px 20px;border-radius:12px;z-index:30;display:none;font-size:13px}
-.ov{display:none}
+.cam{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}.cam video{width:100%;max-height:75vh;object-fit:cover}.ov{display:none}
 @media(max-width:1000px){.stats,.quick{grid-template-columns:repeat(2,1fr)}.pos{grid-template-columns:1fr}}
 @media(max-width:760px){.sidebar{transform:translateX(100%);transition:.25s}.sidebar.open{transform:none}.ov.show{display:block;position:fixed;inset:0;background:rgba(5,20,35,.45);z-index:8}.main{margin-right:0}.burger{display:block}.topbar{padding:0 14px}.dt{display:none}.content{padding:18px 14px 35px}.sv{font-size:18px}}
 </style>
@@ -128,7 +128,7 @@ function prods(){
       <h3>إضافة منتج جديد</h3>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">
         <div><label>اسم المنتج</label><input id="n" placeholder="اسم الدواء"></div>
-        <div><label>الباركود</label><input id="bc" placeholder="امسح الباركود بالقارئ" autocomplete="off" onkeydown="bcKey(event)"></div>
+        <div><label>الباركود</label><div style="display:flex;gap:6px"><input id="bc" placeholder="امسح الباركود بالقارئ" autocomplete="off" onkeydown="bcKey(event)"><button class="btn gray" type="button" onclick="camBc()">📷</button></div></div>
         <div><label>الشكل الدوائي</label>${sel('form',FORMS)}</div>
         <div><label>الوحدة الكبرى</label>${sel('major',MAJORS)}</div>
         <div><label>الوحدة الصغرى</label>${sel('minor',MINORS)}</div>
@@ -272,6 +272,26 @@ function delP(id){
   toast('تم حذف المنتج');
 }
 
+function camScan(cb){
+  if(!('BarcodeDetector' in window))return toast('هذا المتصفح لا يدعم مسح الباركود بالكاميرا، جرّب Chrome');
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(st){
+    var o=document.createElement('div');o.className='cam';
+    o.innerHTML='<video autoplay playsinline muted></video><button class="btn red" id="cx">إغلاق</button>';
+    document.body.appendChild(o);
+    var v=o.firstChild,on=true;v.srcObject=st;
+    var det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf']});
+    function stop(){on=false;st.getTracks().forEach(function(t){t.stop()});o.remove()}
+    o.querySelector('#cx').onclick=stop;
+    (function loop(){
+      if(!on)return;
+      det.detect(v).then(function(r){
+        if(r.length){var val=r[0].rawValue;stop();cb(val)}else setTimeout(loop,200);
+      }).catch(function(){setTimeout(loop,300)});
+    })();
+  }).catch(function(){toast('تعذر فتح الكاميرا، تحقق من الإذن')});
+}
+function camBc(){camScan(function(v){var i=$('#bc');i.value=v;bcKey({key:'Enter',preventDefault:function(){},target:i})})}
+function camPos(){camScan(function(v){var i=$('#s');i.value=v;scan({key:'Enter',target:i})})}
 function bcKey(e){
   if(e.key!=='Enter')return;
   e.preventDefault();
@@ -286,7 +306,7 @@ function scan(e){
   else if(/^\d{6,}$/.test(v))toast('هذا الباركود غير مسجل');
 }
 function pos(){
-  $('#c').innerHTML='<div class="pos"><div class="card"><input id="s" type="search" placeholder="ابحث عن منتج..." oninput="qs=this.value;plist()" onkeydown="scan(event)" autocomplete="off" value="'+esc(qs)+'"><div class="pl" id="pg"></div></div><div class="card"><h3>الفاتورة</h3><div id="ct"></div></div></div>';
+  $('#c').innerHTML='<div class="pos"><div class="card"><div style="display:flex;gap:8px"><input id="s" type="search" placeholder="ابحث عن منتج..." oninput="qs=this.value;plist()" onkeydown="scan(event)" autocomplete="off" value="'+esc(qs)+'"><button class="btn gray" onclick="camPos()">📷</button></div><div class="pl" id="pg"></div></div><div class="card"><h3>الفاتورة</h3><div id="ct"></div></div></div>';
   plist();cartR();$('#s').focus();
 }
 
