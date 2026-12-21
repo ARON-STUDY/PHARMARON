@@ -64,6 +64,9 @@ label{font-size:11px;color:var(--muted);display:block;margin-bottom:4px}
 .sr{display:flex;justify-content:space-between;margin:10px 0;font-size:13px}
 .qn{width:72px;padding:6px 8px}td select{width:auto;padding:6px 8px}
 @media(max-width:1000px){.inv{grid-template-columns:minmax(0,1fr)}#sm{position:static}}
+.bg{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}.bg.r{background:#fbe9e9;color:#c24a4a}.bg.o{background:#fff1de;color:#c27a1d}.bg.g{background:#e6f6ef;color:#1b9a6c}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+#rc{display:none}
+@media print{body>*:not(#rc){display:none!important}#rc{display:block;width:72mm;margin:0 auto;color:#000;background:#fff;font-size:12px;line-height:1.6}#rc table{width:100%;border-collapse:collapse}#rc td{padding:3px 0;border-bottom:1px dashed #999;white-space:normal;font-size:12px}#rc td:last-child{text-align:left;white-space:nowrap}@page{margin:4mm}}
 </style>
 </head>
 <body>
@@ -94,34 +97,38 @@ label{font-size:11px;color:var(--muted);display:block;margin-bottom:4px}
   <section class="content" id="c"></section>
 </main>
 <div class="toast" id="ts"></div>
+<div id="rc"></div>
 <script>
 var $=function(s){return document.querySelector(s)};
 var T={dash:'لوحة التحكم',pos:'الكاشير',prods:'المنتجات',buy:'المشتريات',stock:'المخزون',ret:'المرتجعات',users:'المستخدمون',set:'الإعدادات'};
 var db={products:[],sales:[]},cart=[],qs='';
 try{var s=JSON.parse(localStorage.getItem('pharmaron'));if(s&&s.products)db=s}catch(e){}
+db.purchases=db.purchases||[];db.returns=db.returns||[];db.held=db.held||[];
 function save(){try{localStorage.setItem('pharmaron',JSON.stringify(db))}catch(e){}}
-function fmt(n){return Number(n).toLocaleString('ar-IQ')+' د.ع'}
+function fmt(n){return '\u2066'+Number(n).toLocaleString('en-US')+' IQD\u2069'}
 function esc(t){return String(t).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
 function toast(m,ms){var t=$('#ts');t.textContent=m;t.style.display='block';clearTimeout(t.h);t.h=setTimeout(function(){t.style.display='none'},ms||2200)}
 function menu(){$('#sb').classList.toggle('open');$('#ov').classList.toggle('show')}
 function nav(v){
   document.querySelectorAll('.mi').forEach(function(b){b.classList.toggle('active',b.dataset.v===v)});
   $('#pt').textContent=T[v];$('#sb').classList.remove('open');$('#ov').classList.remove('show');
-  var pages={dash:dash,pos:pos,prods:prods};
+  var pages={dash:dash,pos:pos,prods:prods,buy:buy,stock:stock,ret:ret};
   if(pages[v])pages[v]();
   else $('#c').innerHTML='<div class="card empty">قسم '+T[v]+' قيد التطوير، وسيُبنى في المرحلة التالية.</div>';
 }
 function dash(){
   var d=new Date().toDateString(),t=db.sales.filter(function(x){return new Date(x.t).toDateString()===d});
   var sum=t.reduce(function(a,x){return a+x.total},0),pr=t.reduce(function(a,x){return a+x.profit},0);
+  var rt=db.returns.filter(function(x){return new Date(x.t).toDateString()===d});
+  sum-=rt.reduce(function(a,x){return a+x.total},0);pr-=rt.reduce(function(a,x){return a+x.profit},0);
   var low=db.products.filter(function(p){return p.qty<=5}).length;
-  var rec=db.sales.slice(-5).reverse().map(function(x){return '<tr><td>#'+x.id+'</td><td>'+new Date(x.t).toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'})+'</td><td>'+x.n+' صنف</td><td>'+fmt(x.total)+'</td></tr>'}).join('');
+  var rec=db.sales.slice(-5).reverse().map(function(x){return '<tr><td>#'+x.id+'</td><td>'+new Date(x.t).toLocaleTimeString('ar-IQ-u-nu-latn',{hour:'2-digit',minute:'2-digit'})+'</td><td>'+x.n+' صنف</td><td>'+fmt(x.total)+'</td></tr>'}).join('');
   $('#c').innerHTML='<div class="stats">'+
    [['مبيعات اليوم',fmt(sum)],['أرباح اليوم',fmt(pr)],['عدد الفواتير',t.length],['المنتجات',db.products.length]].map(function(a){return '<div class="card"><div class="sl">'+a[0]+'</div><div class="sv">'+a[1]+'</div></div>'}).join('')+'</div>'+
    '<div class="quick"><button class="card qc" onclick="nav(\'pos\')"><div class="qi">▣</div><b>نقطة البيع</b><small>بدء فاتورة جديدة</small></button>'+
    '<button class="card qc" onclick="nav(\'prods\')"><div class="qi">▤</div><b>إدارة المنتجات</b><small>إضافة وتعديل الأدوية</small></button>'+
-   '<button class="card qc" onclick="nav(\'prods\')"><div class="qi">⚠</div><b>نواقص المخزون</b><small>'+low+' منتج قارب على النفاد</small></button>'+
-   '<button class="card qc" onclick="nav(\'buy\')"><div class="qi">🛒</div><b>المشتريات</b><small>قريباً</small></button></div>'+
+   '<button class="card qc" onclick="nav(\'stock\')"><div class="qi">⚠</div><b>نواقص المخزون</b><small>'+low+' منتج قارب على النفاد</small></button>'+
+   '<button class="card qc" onclick="nav(\'buy\')"><div class="qi">🛒</div><b>المشتريات</b><small>تسجيل فاتورة شراء</small></button></div>'+
    '<div class="card"><h3>آخر الفواتير</h3>'+(rec?'<div class="tw"><table><tr><th>الفاتورة</th><th>الوقت</th><th>الأصناف</th><th>الإجمالي</th></tr>'+rec+'</table></div>':'<div class="empty">لا توجد فواتير بعد. ابدأ من الكاشير.</div>')+'</div>';
 }
 
@@ -151,9 +158,9 @@ function prods(){
         <div><label>سعر بيع الوحدة الصغرى</label><input id="minorPrice" type="number" min="0"></div>
       </div>
 
-      <h3 style="margin-top:22px">التشغيلة الأولى</h3>
+      <h3 style="margin-top:22px">الوجبة الأولى</h3>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">
-        <div><label>رقم التشغيلة (Batch)</label><input id="batchNo" placeholder="رقم التشغيلة"></div>
+        <div><label>رقم الوجبة (Batch)</label><input id="batchNo" placeholder="رقم الوجبة"></div>
         <div><label>تاريخ انتهاء الصلاحية</label><input id="expiry" type="date"></div>
         <div><label>الكمية بالوحدة الكبرى</label><input id="batchQty" type="number" min="0" value="0"></div>
       </div>
@@ -225,10 +232,10 @@ function addP(){
     return toast('تحقق من الأسعار');
   }
   if(batchQty < 0 || !Number.isFinite(batchQty)){
-    return toast('كمية التشغيلة غير صحيحة');
+    return toast('كمية الوجبة غير صحيحة');
   }
   if(batchQty > 0 && !expiry){
-    return toast('أدخل تاريخ انتهاء التشغيلة');
+    return toast('أدخل تاريخ انتهاء الوجبة');
   }
   if(barcode && db.products.some(function(p){ return p.barcode === barcode; })){
     return toast('هذا الباركود مسجل مسبقاً');
@@ -312,6 +319,260 @@ function bcKey(e){
   if(p){toast('الباركود مسجل مسبقاً: '+p.name);e.target.select();}
   else if(v)$('#n').focus();
 }
+var pLines=[],pSup='',pNo='',pq='';
+function buy(){
+  pq='';
+  $('#c').innerHTML='<div class="card" style="margin-bottom:15px"><h3>فاتورة شراء جديدة</h3>'+
+   '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:14px"><div><label>المورد</label><input id="psup" value="'+esc(pSup)+'" oninput="pSup=this.value"></div><div><label>رقم فاتورة المورد</label><input id="pno" value="'+esc(pNo)+'" oninput="pNo=this.value"></div></div>'+
+   '<div style="position:relative"><div style="display:flex;gap:8px"><input id="ps" class="big" type="search" placeholder="امسح الباركود أو اكتب اسم الدواء..." autocomplete="off" oninput="pq=this.value;pres()" onkeydown="pscan(event)"><button class="btn gray" onclick="camScan(paddCode)">📷</button></div><div id="prs" class="rs" style="right:0;left:0"></div></div></div>'+
+   '<div class="card"><h3>أصناف الفاتورة</h3><div class="tw" id="pbody"></div><div class="tot"><span>إجمالي الفاتورة</span><span id="ptot"></span></div><button class="btn" onclick="bsave()">حفظ الفاتورة وإضافة للمخزون</button></div>'+
+   '<div class="card" style="margin-top:15px"><h3>آخر فواتير الشراء</h3><div class="tw" id="phist"></div></div>';
+  prLines();histR();$('#ps').focus();
+}
+function histR(){
+  var r=db.purchases.slice(-5).reverse().map(function(x){
+    return '<tr><td>#'+x.id+'</td><td>'+new Date(x.t).toLocaleDateString('ar-IQ-u-nu-latn')+'</td><td>'+esc(x.supplier||'-')+'</td><td>'+x.n+' صنف</td><td>'+fmt(x.total)+'</td></tr>';
+  }).join('');
+  $('#phist').innerHTML=r?'<table><tr><th>الفاتورة</th><th>التاريخ</th><th>المورد</th><th>الأصناف</th><th>الإجمالي</th></tr>'+r+'</table>':'<div class="empty">لا توجد فواتير شراء بعد.</div>';
+}
+function pres(){
+  var l=pq.trim()?found(pq.trim()):[];
+  $('#prs').innerHTML=l.map(function(p){
+    return '<button class="ri" onclick="padd('+p.id+')"><span><b>'+esc(p.name)+'</b><small>'+esc(p.form||'')+' · المخزون '+p.qty+' '+esc(p.minorUnit||'')+'</small></span><em>'+fmt(p.purchasePrice||0)+'</em></button>';
+  }).join('');
+}
+function paddCode(v){
+  var p=db.products.find(function(x){return x.barcode&&x.barcode===v});
+  if(p)padd(p.id);else toast('هذا الباركود غير مسجل');
+}
+function pscan(e){
+  if(e.key!=='Enter')return;
+  var v=e.target.value.trim();
+  if(!v)return;
+  var p=db.products.find(function(x){return x.barcode&&x.barcode===v});
+  if(p)return padd(p.id);
+  var l=found(v);
+  if(l.length)padd(l[0].id);else toast('لا يوجد منتج مطابق');
+}
+function padd(id){
+  var p=prod(id);
+  pLines.push({id:id,batchNo:'',expiry:'',q:1,price:p.purchasePrice||0});
+  pq='';var i=$('#ps');if(i){i.value='';i.focus()}
+  pres();prLines();
+}
+function pRm(i){pLines.splice(i,1);prLines()}
+function prLines(){
+  var rows=pLines.map(function(l,i){
+    var p=prod(l.id);
+    return '<tr><td>'+esc(p.name)+'<br><small style="color:var(--muted)">'+esc(p.majorUnit||'وحدة')+'</small></td>'+
+     '<td><input style="min-width:110px" value="'+esc(l.batchNo)+'" oninput="pLines['+i+'].batchNo=this.value"></td>'+
+     '<td><input type="date" value="'+l.expiry+'" onchange="pLines['+i+'].expiry=this.value"></td>'+
+     '<td><input class="qn" type="number" min="1" value="'+l.q+'" oninput="pLines['+i+'].q=Number(this.value)||0;pSum()"></td>'+
+     '<td><input style="min-width:110px" type="number" min="0" value="'+l.price+'" oninput="pLines['+i+'].price=Number(this.value)||0;pSum()"></td>'+
+     '<td id="lt'+i+'"></td><td><button class="btn sm red" onclick="pRm('+i+')">✕</button></td></tr>';
+  }).join('');
+  $('#pbody').innerHTML=rows?'<table><tr><th>الدواء</th><th>رقم الوجبة</th><th>الانتهاء</th><th>الكمية</th><th>سعر الشراء</th><th>المجموع</th><th></th></tr>'+rows+'</table>':'<div class="empty">امسح باركوداً أو ابحث لإضافة الأدوية إلى الفاتورة</div>';
+  pSum();
+}
+function pSum(){
+  var t=0;
+  pLines.forEach(function(l,i){var x=l.q*l.price;t+=x;var e=$('#lt'+i);if(e)e.textContent=fmt(x)});
+  $('#ptot').textContent=fmt(t);
+}
+function bsave(){
+  if(!pLines.length)return toast('أضف أدوية إلى الفاتورة');
+  var today=new Date().toISOString().slice(0,10);
+  for(var i=0;i<pLines.length;i++){
+    var l=pLines[i],nm=prod(l.id).name;
+    if(!(l.q>0)||l.q%1)return toast('الكمية غير صحيحة: '+nm);
+    if(!l.expiry)return toast('أدخل تاريخ الانتهاء: '+nm);
+    if(l.expiry<today)return toast('تاريخ الانتهاء منتهي: '+nm);
+  }
+  var total=0;
+  pLines.forEach(function(l,i){
+    var p=prod(l.id),units=p.unitsPerMajor||1,add=l.q*units;
+    total+=l.q*l.price;
+    p.batches=p.batches||[];
+    var b=l.batchNo&&p.batches.find(function(x){return x.batchNo===l.batchNo&&x.expiry===l.expiry});
+    if(b)b.qtyMinor+=add;
+    else p.batches.push({id:Date.now()+i,batchNo:l.batchNo,expiry:l.expiry,qtyMinor:add});
+    p.qty=(p.qty||0)+add;
+    p.purchasePrice=l.price;
+    p.cost=l.price/units;
+  });
+  db.purchases.push({id:db.purchases.length+1,t:Date.now(),supplier:pSup.trim(),no:pNo.trim(),total:total,n:pLines.length});
+  save();
+  var n=pLines.length;
+  pLines=[];pSup='';pNo='';
+  buy();toast('تم حفظ فاتورة الشراء وإضافة '+n+' صنف للمخزون');
+}
+var sf='all',sq2='';
+function dLeft(e){var t=new Date();t.setHours(0,0,0,0);return Math.floor((new Date(e+'T00:00:00')-t)/86400000)}
+function qtxt(p,n){
+  var u=p.unitsPerMajor||1,t=n+' '+(p.minorUnit||'');
+  if(u>1&&p.majorUnit){var m=n/u;t+=' ≈ '+(m%1?m.toFixed(1):m)+' '+p.majorUnit}
+  return t;
+}
+function stRows(){
+  var rows=[];
+  db.products.forEach(function(p){
+    var bs=(p.batches||[]).filter(function(b){return b.qtyMinor>0}).sort(function(a,b){return a.expiry>b.expiry?1:-1});
+    if(!bs.length)rows.push({p:p,b:null,d:null});
+    else bs.forEach(function(b){rows.push({p:p,b:b,d:dLeft(b.expiry)})});
+  });
+  return rows;
+}
+function stock(){
+  var rows=stRows();
+  var low=db.products.filter(function(p){return p.qty<=5}).length;
+  var soon=rows.filter(function(x){return x.d!==null&&x.d>=0&&x.d<=90}).length;
+  var exp=rows.filter(function(x){return x.d!==null&&x.d<0}).length;
+  var tabs=[['all','الكل'],['low','النواقص'],['soon','قريب الانتهاء'],['exp','منتهي']].map(function(t){
+    return '<button class="btn sm '+(sf===t[0]?'':'gray')+'" onclick="sf=\''+t[0]+'\';stock()">'+t[1]+'</button>';
+  }).join('');
+  $('#c').innerHTML='<div class="stats">'+
+   [['عدد الأصناف',db.products.length],['نواقص المخزون',low],['قريب الانتهاء (90 يوماً)',soon],['وجبات منتهية',exp]].map(function(a){return '<div class="card"><div class="sl">'+a[0]+'</div><div class="sv">'+a[1]+'</div></div>'}).join('')+'</div>'+
+   '<div class="card"><div class="tabs">'+tabs+'</div><input id="sqi" type="search" placeholder="ابحث بالاسم أو الباركود أو رقم الوجبة..." value="'+esc(sq2)+'" oninput="sq2=this.value;stList()" style="margin-bottom:12px"><div class="tw" id="sl"></div></div>';
+  stList();
+}
+function stList(){
+  var q=sq2.trim().toLowerCase();
+  var rows=stRows().filter(function(x){
+    if(q&&(x.p.name+' '+(x.p.barcode||'')+' '+(x.b?x.b.batchNo:'')).toLowerCase().indexOf(q)<0)return false;
+    if(sf==='low')return x.p.qty<=5;
+    if(sf==='soon')return x.d!==null&&x.d>=0&&x.d<=90;
+    if(sf==='exp')return x.d!==null&&x.d<0;
+    return true;
+  });
+  var h=rows.map(function(x){
+    var st,w='';
+    if(!x.b)st='<span class="bg r">نفد</span>';
+    else if(x.d<0){st='<span class="bg r">منتهي</span>';w='<button class="btn sm red" onclick="stWd('+x.p.id+','+x.b.id+')">سحب</button>'}
+    else if(x.d<=90)st='<span class="bg o">ينتهي خلال '+x.d+' يوماً</span>';
+    else st='<span class="bg g">سليم</span>';
+    return '<tr><td>'+esc(x.p.name)+'</td><td>'+esc(x.b?x.b.batchNo||'-':'-')+'</td><td>'+(x.b?esc(x.b.expiry):'-')+'</td><td class="'+(x.p.qty<=5?'low':'')+'">'+(x.b?esc(qtxt(x.p,x.b.qtyMinor)):'0')+'</td><td>'+st+'</td><td>'+w+'</td></tr>';
+  }).join('');
+  $('#sl').innerHTML=h?'<table><tr><th>الدواء</th><th>الوجبة</th><th>الانتهاء</th><th>الكمية</th><th>الحالة</th><th></th></tr>'+h+'</table>':'<div class="empty">لا توجد نتائج.</div>';
+}
+function stWd(pid,bid){
+  var p=prod(pid),b=p.batches.find(function(x){return x.id===bid});
+  if(!confirm('سحب وجبة '+p.name+' (الكمية '+b.qtyMinor+') من المخزون؟'))return;
+  p.qty-=b.qtyMinor;
+  p.batches=p.batches.filter(function(x){return x!==b});
+  save();stock();toast('تم سحب الوجبة من المخزون');
+}
+function todayStr(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function avail(p){
+  if(!p.batches)return p.qty;
+  var t=todayStr();
+  return p.batches.reduce(function(a,b){return a+(b.expiry>=t?b.qtyMinor:0)},0);
+}
+function warn(p){
+  if(!p.batches)return '';
+  var t=todayStr(),bs=p.batches.filter(function(b){return b.qtyMinor>0&&b.expiry>=t}).sort(function(a,b){return a.expiry>b.expiry?1:-1});
+  if(!bs.length)return '';
+  var d=dLeft(bs[0].expiry);
+  return d<=90?'<br><span class="bg o">'+(d===0?'وجبة تنتهي اليوم':'وجبة تنتهي خلال '+d+' يوماً')+'</span>':'';
+}
+var autoPrint=true,rId=0;
+function rcHtml(x){
+  var d=new Date(x.t),gross=x.total+(x.discount||0);
+  var rows=x.lines.map(function(l){
+    return '<tr><td>'+esc(l.name)+'<br><small>'+l.q+' '+esc(l.un||'')+' × '+fmt(l.price)+'</small></td><td>'+fmt(l.q*l.price)+'</td></tr>';
+  }).join('');
+  var h='<div style="text-align:center"><b style="font-size:17px">PHARMARON</b><br>'+d.toLocaleDateString('ar-IQ-u-nu-latn')+' '+d.toLocaleTimeString('ar-IQ-u-nu-latn',{hour:'2-digit',minute:'2-digit'})+'<br>فاتورة رقم #'+x.id+'</div><table style="margin-top:8px">'+rows+'</table>';
+  if(x.discount>0)h+='<div class="sr"><span>المجموع</span><span>'+fmt(gross)+'</span></div><div class="sr"><span>الخصم</span><span>'+fmt(x.discount)+'</span></div>';
+  h+='<div class="sr"><b>الإجمالي</b><b>'+fmt(x.total)+'</b></div>';
+  if(x.paid>0)h+='<div class="sr"><span>المدفوع</span><span>'+fmt(x.paid)+'</span></div><div class="sr"><span>الباقي</span><span>'+fmt(x.paid-x.total)+'</span></div>';
+  return h+'<div style="text-align:center;margin-top:8px">شكراً لزيارتكم</div>';
+}
+function printSale(x){
+  if(typeof x==='number')x=db.sales.find(function(s){return s.id===x});
+  if(!x||!x.lines)return toast('لا تتوفر تفاصيل لهذه الفاتورة');
+  $('#rc').innerHTML=rcHtml(x);
+  window.print();
+}
+function hold(){
+  if(!cart.length)return toast('السلة فارغة');
+  db.held.push({id:Date.now(),t:Date.now(),cart:JSON.parse(JSON.stringify(cart)),disc:disc});
+  save();cart=[];disc=0;paid=0;cartR();heldR();toast('تم تعليق الفاتورة');
+}
+function unhold(id){
+  if(cart.length)return toast('أكمل الفاتورة الحالية أو علّقها أولاً');
+  var h=db.held.find(function(x){return x.id===id});
+  cart=h.cart.filter(function(c){return prod(c.id)});
+  disc=h.disc||0;
+  db.held=db.held.filter(function(x){return x!==h});
+  save();cartR();heldR();
+}
+function delHeld(id){db.held=db.held.filter(function(x){return x.id!==id});save();heldR()}
+function heldR(){
+  var e=$('#hd');if(!e)return;
+  if(!db.held.length){e.innerHTML='';return}
+  var rows=db.held.map(function(h){
+    var t=0;h.cart.forEach(function(c){var p=prod(c.id);if(p)t+=uPrice(c,p)*c.q});
+    return '<tr><td>'+new Date(h.t).toLocaleTimeString('ar-IQ-u-nu-latn',{hour:'2-digit',minute:'2-digit'})+'</td><td>'+h.cart.length+' صنف</td><td>'+fmt(t)+'</td><td><button class="btn sm" onclick="unhold('+h.id+')">استرجاع</button> <button class="btn sm red" onclick="delHeld('+h.id+')">حذف</button></td></tr>';
+  }).join('');
+  e.innerHTML='<div class="card" style="margin-top:15px"><h3>فواتير معلّقة ('+db.held.length+')</h3><div class="tw"><table><tr><th>الوقت</th><th>الأصناف</th><th>الإجمالي</th><th></th></tr>'+rows+'</table></div></div>';
+}
+function ret(){
+  var x=rId&&db.sales.find(function(s){return s.id===rId}),det='';
+  if(x){
+    if(!x.lines)det='<div class="card" style="margin-bottom:15px"><h3>فاتورة #'+x.id+'</h3><div class="empty">هذه الفاتورة قديمة ولا تحتوي تفاصيل الأصناف، فلا يمكن إرجاعها.</div></div>';
+    else{
+      var rows=x.lines.map(function(l,i){
+        var left=l.q-(l.r||0);
+        return '<tr><td>'+esc(l.name)+'</td><td>'+esc(l.un||'')+'</td><td>'+l.q+'</td><td>'+(l.r||0)+'</td><td>'+fmt(l.price)+'</td><td><input class="qn" id="rq'+i+'" type="number" min="0" max="'+left+'" value="0"'+(left?'':' disabled')+'></td></tr>';
+      }).join('');
+      det='<div class="card" style="margin-bottom:15px"><h3>إرجاع من فاتورة #'+x.id+' · '+fmt(x.total)+'</h3><div class="tw"><table><tr><th>الدواء</th><th>الوحدة</th><th>المباع</th><th>المرتجع سابقاً</th><th>السعر</th><th>كمية الإرجاع</th></tr>'+rows+'</table></div><button class="btn" style="margin-top:14px" onclick="doReturn()">تأكيد الإرجاع</button></div>';
+    }
+  }
+  var list=db.sales.slice(-10).reverse().map(function(v){
+    var d=new Date(v.t);
+    return '<tr><td>#'+v.id+'</td><td>'+d.toLocaleDateString('ar-IQ-u-nu-latn')+' '+d.toLocaleTimeString('ar-IQ-u-nu-latn',{hour:'2-digit',minute:'2-digit'})+'</td><td>'+v.n+' صنف</td><td>'+fmt(v.total)+'</td><td><button class="btn sm" onclick="rOpen('+v.id+')">اختيار</button> <button class="btn sm gray" onclick="printSale('+v.id+')">🖨 طباعة</button></td></tr>';
+  }).join('');
+  $('#c').innerHTML='<div class="card" style="margin-bottom:15px"><h3>البحث عن فاتورة</h3><div style="display:flex;gap:8px;max-width:420px"><input id="rsn" type="number" min="1" placeholder="رقم الفاتورة" onkeydown="if(event.key===\'Enter\')rFind()"><button class="btn" onclick="rFind()">فتح</button></div></div>'+det+
+   '<div class="card"><h3>آخر الفواتير</h3>'+(list?'<div class="tw"><table><tr><th>الفاتورة</th><th>الوقت</th><th>الأصناف</th><th>الإجمالي</th><th></th></tr>'+list+'</table></div>':'<div class="empty">لا توجد فواتير بعد.</div>')+'</div>';
+}
+function rOpen(id){
+  if(!db.sales.some(function(v){return v.id===id}))return toast('لا توجد فاتورة بهذا الرقم');
+  rId=id;ret();
+}
+function rFind(){rOpen(Number($('#rsn').value))}
+function doReturn(){
+  var x=db.sales.find(function(v){return v.id===rId});
+  if(!x||!x.lines)return;
+  var qs2=[],any=false;
+  for(var i=0;i<x.lines.length;i++){
+    var l=x.lines[i],e=$('#rq'+i),v=Math.floor(Number(e&&e.value)||0);
+    if(v<0||v>l.q-(l.r||0))return toast('كمية الإرجاع غير صحيحة: '+l.name);
+    if(v>0)any=true;
+    qs2.push(v);
+  }
+  if(!any)return toast('أدخل كمية الإرجاع');
+  var ratio=(x.total+(x.discount||0))>0?x.total/(x.total+(x.discount||0)):1,refund=0,rp=0;
+  x.lines.forEach(function(l,i){
+    var v=qs2[i];if(!v)return;
+    var minor=v*l.m,p=prod(l.id),left=minor;
+    if(p){
+      (l.ded||[]).slice().reverse().forEach(function(d,k){
+        var t=Math.min(left,d.q-(d.rs||0));
+        if(t<=0)return;
+        p.batches=p.batches||[];
+        var b=p.batches.find(function(y){return y.id===d.b});
+        if(b)b.qtyMinor+=t;
+        else p.batches.push({id:Date.now()+k,batchNo:d.bn,expiry:d.ex,qtyMinor:t});
+        d.rs=(d.rs||0)+t;left-=t;
+      });
+      p.qty+=minor;
+    }
+    var g=v*l.price*ratio;
+    refund+=g;rp+=g-l.cost*minor;
+    l.r=(l.r||0)+v;
+  });
+  db.returns.push({id:db.returns.length+1,t:Date.now(),saleId:x.id,total:refund,profit:rp});
+  save();ret();toast('تم الإرجاع · المبلغ المسترد '+fmt(refund),4000);
+}
 var disc=0,paid=0;
 function prod(id){return db.products.find(function(x){return x.id===id})}
 function mult(c,p){return c.u==='M'?(p.unitsPerMajor||1):1}
@@ -336,22 +597,22 @@ function scan(e){
 function pos(){
   qs='';
   $('#c').innerHTML='<div class="card" style="margin-bottom:15px;position:relative"><div style="display:flex;gap:8px"><input id="s" class="big" type="search" placeholder="امسح الباركود أو اكتب اسم الدواء..." autocomplete="off" oninput="qs=this.value;res()" onkeydown="scan(event)"><button class="btn gray" onclick="camPos()">📷</button></div><div id="rs" class="rs"></div></div>'+
-   '<div class="inv"><div class="card"><h3>الفاتورة</h3><div class="tw" id="ct"></div></div><div class="card" id="sm"></div></div>';
-  cartR();$('#s').focus();
+   '<div class="inv"><div class="card"><h3>الفاتورة</h3><div class="tw" id="ct"></div></div><div class="card" id="sm"></div></div><div id="hd"></div>';
+  cartR();heldR();$('#s').focus();
 }
 function res(){
   var l=qs.trim()?found(qs.trim()):[];
   $('#rs').innerHTML=l.map(function(p){
-    return '<button class="ri" onclick="add('+p.id+')"><span><b>'+esc(p.name)+'</b><small>'+esc(p.form||'')+' · <span class="'+(p.qty<=5?'low':'')+'">متوفر '+p.qty+' '+esc(p.minorUnit||'')+'</span></small></span><em>'+fmt(p.saleMinor||p.price)+'</em></button>';
+    return '<button class="ri" onclick="add('+p.id+')"><span><b>'+esc(p.name)+'</b><small>'+esc(p.form||'')+' · <span class="'+(avail(p)<=5?'low':'')+'">متوفر '+avail(p)+' '+esc(p.minorUnit||'')+'</span></small></span><em>'+fmt(p.saleMinor||p.price)+'</em></button>';
   }).join('');
 }
 function add(id){
   var p=prod(id),c=cart.find(function(x){return x.id===id});
   if(c){
-    if((c.q+1)*mult(c,p)>p.qty)return toast('لا يوجد مخزون كافٍ');
+    if((c.q+1)*mult(c,p)>avail(p))return toast('لا يوجد مخزون كافٍ من الوجبات الصالحة');
     c.q++;
   }else{
-    if(p.qty<1)return toast('المنتج غير متوفر');
+    if(avail(p)<1)return toast(p.qty>0?'كل وجبات هذا الدواء منتهية الصلاحية':'المنتج غير متوفر',3500);
     cart.push({id:id,u:'m',q:1});
   }
   qs='';var i=$('#s');if(i){i.value='';i.focus()}
@@ -361,15 +622,15 @@ function setQ(id,v){
   var c=cart.find(function(x){return x.id===id}),p=prod(id);
   v=Math.floor(Number(v));
   if(!(v>0))cart=cart.filter(function(x){return x!==c});
-  else if(v*mult(c,p)>p.qty)toast('لا يوجد مخزون كافٍ');
+  else if(v*mult(c,p)>avail(p))toast('لا يوجد مخزون كافٍ من الوجبات الصالحة');
   else c.q=v;
   cartR();
 }
 function setU(id,u){
   var c=cart.find(function(x){return x.id===id}),p=prod(id);
   c.u=u;
-  if(p.qty<mult(c,p)){c.u='m';toast('المخزون لا يكفي لوحدة كبرى كاملة')}
-  else if(c.q*mult(c,p)>p.qty)c.q=Math.floor(p.qty/mult(c,p));
+  if(avail(p)<mult(c,p)){c.u='m';toast('المخزون لا يكفي لوحدة كبرى كاملة')}
+  else if(c.q*mult(c,p)>avail(p))c.q=Math.floor(avail(p)/mult(c,p));
   cartR();
 }
 function rm(id){cart=cart.filter(function(x){return x.id!==id});cartR()}
@@ -389,7 +650,7 @@ function cartR(){
   var rows=cart.map(function(c){
     var p=prod(c.id),pr=uPrice(c,p);
     var u=p.majorUnit?'<select onchange="setU('+c.id+',this.value)"><option value="m"'+(c.u==='m'?' selected':'')+'>'+esc(p.minorUnit)+'</option><option value="M"'+(c.u==='M'?' selected':'')+'>'+esc(p.majorUnit)+'</option></select>':esc(p.minorUnit||'قطعة');
-    return '<tr><td>'+esc(p.name)+'</td><td>'+u+'</td><td><input class="qn" type="number" min="1" value="'+c.q+'" onchange="setQ('+c.id+',this.value)"></td><td>'+fmt(pr)+'</td><td>'+fmt(pr*c.q)+'</td><td><button class="btn sm red" onclick="rm('+c.id+')">✕</button></td></tr>';
+    return '<tr><td>'+esc(p.name)+warn(p)+'</td><td>'+u+'</td><td><input class="qn" type="number" min="1" value="'+c.q+'" onchange="setQ('+c.id+',this.value)"></td><td>'+fmt(pr)+'</td><td>'+fmt(pr*c.q)+'</td><td><button class="btn sm red" onclick="rm('+c.id+')">✕</button></td></tr>';
   }).join('');
   $('#ct').innerHTML=rows?'<table><tr><th>الدواء</th><th>الوحدة</th><th>الكمية</th><th>السعر</th><th>المجموع</th><th></th></tr>'+rows+'</table>':'<div class="empty">امسح باركوداً أو ابحث لإضافة الأدوية</div>';
   $('#sm').innerHTML='<h3>الملخص</h3><div class="sr"><span>المجموع الفرعي</span><b id="st"></b></div>'+
@@ -397,25 +658,35 @@ function cartR(){
    '<div class="tot"><span>الإجمالي</span><span id="nt"></span></div>'+
    '<label>المبلغ المدفوع</label><input type="number" min="0" value="'+(paid||'')+'" oninput="paid=Number(this.value)||0;sumVals()">'+
    '<div class="sr"><span>الباقي للزبون</span><b id="ch"></b></div>'+
-   '<button class="btn" style="width:100%;margin-top:10px" onclick="pay()">إتمام البيع</button>';
+   '<button class="btn" style="width:100%;margin-top:10px" onclick="pay()">إتمام البيع</button>'+
+   '<button class="btn gray" style="width:100%;margin-top:8px" onclick="hold()">⏸ تعليق الفاتورة</button>'+
+   '<label style="display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer;font-size:13px"><input type="checkbox" style="width:auto" '+(autoPrint?'checked':'')+' onchange="autoPrint=this.checked"> طباعة الوصل بعد البيع</label>';
   sumVals();
 }
 function pay(){
   if(!cart.length)return toast('السلة فارغة');
-  var r=sums(),net=r[2],cost=0,n=cart.length;
+  var r=sums(),net=r[2],cost=0,lines=[];
   if(paid>0&&paid<net)return toast('المبلغ المدفوع أقل من الإجمالي');
+  for(var i=0;i<cart.length;i++){
+    var c0=cart[i],p0=prod(c0.id);
+    if(c0.q*mult(c0,p0)>avail(p0))return toast('لا يوجد مخزون كافٍ: '+p0.name);
+  }
   cart.forEach(function(c){
-    var p=prod(c.id),need=c.q*mult(c,p),left=need;
+    var p=prod(c.id),m=mult(c,p),need=c.q*m,left=need,ded=[];
     cost+=p.cost*need;
-    (p.batches||[]).sort(function(a,b){return a.expiry>b.expiry?1:-1}).forEach(function(b){
-      var t=Math.min(left,b.qtyMinor);b.qtyMinor-=t;left-=t;
+    (p.batches||[]).filter(function(b){return b.expiry>=todayStr()}).sort(function(a,b){return a.expiry>b.expiry?1:-1}).forEach(function(b){
+      var t=Math.min(left,b.qtyMinor);
+      if(t>0){b.qtyMinor-=t;left-=t;ded.push({b:b.id,q:t,bn:b.batchNo,ex:b.expiry})}
     });
     p.qty-=need;
+    lines.push({id:p.id,name:p.name,u:c.u,un:c.u==='M'?p.majorUnit:p.minorUnit,q:c.q,price:uPrice(c,p),m:m,cost:p.cost,ded:ded,r:0});
   });
-  db.sales.push({id:db.sales.length+1,t:Date.now(),total:net,discount:r[1],profit:net-cost,n:n});save();
+  var sale={id:db.sales.length+1,t:Date.now(),total:net,discount:r[1],paid:paid,profit:net-cost,n:cart.length,lines:lines};
+  db.sales.push(sale);save();
   cart=[];disc=0;paid=0;cartR();toast('تم البيع بنجاح · '+fmt(net));
+  if(autoPrint)printSale(sale);
 }
-$('#dt').textContent='📅 '+new Date().toLocaleDateString('ar-IQ',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+$('#dt').textContent='📅 '+new Date().toLocaleDateString('ar-IQ-u-nu-latn',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
 dash();
 </script>
 </body>
