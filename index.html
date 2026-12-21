@@ -58,12 +58,12 @@ label{font-size:11px;color:var(--muted);display:block;margin-bottom:4px}
 .big{font-size:16px;padding:14px 16px}
 .rs{position:absolute;right:18px;left:18px;top:calc(100% - 6px);background:var(--w);border:1px solid var(--bd);border-radius:12px;box-shadow:0 10px 28px rgba(16,43,70,.18);z-index:20;max-height:50vh;overflow:auto}
 .rs:empty{display:none}
-.ri{display:block;width:100%;text-align:right;padding:11px 14px;background:transparent;color:var(--text);border-bottom:1px solid var(--bd)}
+.ri{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:right;padding:11px 14px;background:transparent;color:var(--text);border-bottom:1px solid var(--bd)}.ri:last-child{border-bottom:0}.ri em{font-style:normal;font-weight:700;color:var(--teal);white-space:nowrap;background:var(--tl);padding:4px 10px;border-radius:8px;font-size:12px}
 .ri:hover{background:var(--in)}.ri b{display:block;font-size:14px}.ri small{color:var(--muted)}
-.inv{display:grid;grid-template-columns:1fr 320px;gap:15px;align-items:start}
+.inv{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:15px;align-items:start}.inv>*{min-width:0}#sm{position:sticky;top:calc(84px + env(safe-area-inset-top,0px))}
 .sr{display:flex;justify-content:space-between;margin:10px 0;font-size:13px}
 .qn{width:72px;padding:6px 8px}td select{width:auto;padding:6px 8px}
-@media(max-width:1000px){.inv{grid-template-columns:1fr}}
+@media(max-width:1000px){.inv{grid-template-columns:minmax(0,1fr)}#sm{position:static}}
 </style>
 </head>
 <body>
@@ -342,7 +342,7 @@ function pos(){
 function res(){
   var l=qs.trim()?found(qs.trim()):[];
   $('#rs').innerHTML=l.map(function(p){
-    return '<button class="ri" onclick="add('+p.id+')"><b>'+esc(p.name)+'</b><small>'+esc(p.form||'')+' · متوفر '+p.qty+' '+esc(p.minorUnit||'')+' · '+fmt(p.saleMinor||p.price)+'</small></button>';
+    return '<button class="ri" onclick="add('+p.id+')"><span><b>'+esc(p.name)+'</b><small>'+esc(p.form||'')+' · <span class="'+(p.qty<=5?'low':'')+'">متوفر '+p.qty+' '+esc(p.minorUnit||'')+'</span></small></span><em>'+fmt(p.saleMinor||p.price)+'</em></button>';
   }).join('');
 }
 function add(id){
