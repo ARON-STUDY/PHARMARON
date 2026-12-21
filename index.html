@@ -51,7 +51,7 @@ label{font-size:11px;color:var(--muted);display:block;margin-bottom:4px}
 .q{background:var(--in);border:1px solid var(--bd);color:var(--text);width:26px;height:26px;border-radius:8px}
 .tot{display:flex;justify-content:space-between;font-size:18px;font-weight:800;color:var(--head);margin:14px 0}
 .low{color:var(--red);font-weight:700}.empty{color:var(--muted);text-align:center;padding:22px}
-.toast{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:#102b46;color:#fff;padding:11px 20px;border-radius:12px;z-index:30;display:none;font-size:13px}
+.toast{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:#102b46;color:#fff;padding:11px 20px;border-radius:12px;z-index:200;display:none;font-size:13px}
 .cam{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}.cam video{width:100%;max-height:75vh;object-fit:cover}.ov{display:none}
 @media(max-width:1000px){.stats,.quick{grid-template-columns:repeat(2,1fr)}.pos{grid-template-columns:1fr}}
 @media(max-width:760px){.sidebar{transform:translateX(100%);transition:.25s}.sidebar.open{transform:none}.ov.show{display:block;position:fixed;inset:0;background:rgba(5,20,35,.45);z-index:8}.main{margin-right:0}.burger{display:block}.topbar{padding:0 14px}.dt{display:none}.content{padding:18px 14px 35px}.sv{font-size:18px}}
@@ -67,6 +67,8 @@ label{font-size:11px;color:var(--muted);display:block;margin-bottom:4px}
 .bg{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}.bg.r{background:#fbe9e9;color:#c24a4a}.bg.o{background:#fff1de;color:#c27a1d}.bg.g{background:#e6f6ef;color:#1b9a6c}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 #rc{display:none}
 @media print{body>*:not(#rc){display:none!important}#rc{display:block;width:72mm;margin:0 auto;color:#000;background:#fff;font-size:12px;line-height:1.6}#rc table{width:100%;border-collapse:collapse}#rc td{padding:3px 0;border-bottom:1px dashed #999;white-space:normal;font-size:12px}#rc td:last-child{text-align:left;white-space:nowrap}@page{margin:4mm}}
+.lg{position:fixed;inset:0;background:var(--bg);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}.lg.show{display:flex}.lgc{width:100%;max-width:360px}
+.sbot{margin-top:auto;border-top:1px solid rgba(255,255,255,.1);padding-top:14px;display:flex;align-items:center;gap:10px;font-size:13px}.sbot .av{width:36px;height:36px;border-radius:11px;background:#24516b;display:grid;place-items:center;font-weight:700;flex:none}.sbot small{display:block;font-size:10px;color:#aab9c8}.sbot button{margin-right:auto;background:rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:6px 10px;font-size:12px}
 </style>
 </head>
 <body>
@@ -86,6 +88,7 @@ label{font-size:11px;color:var(--muted);display:block;margin-bottom:4px}
     <button class="mi" data-v="users" onclick="nav('users')">♙ المستخدمون</button>
     <button class="mi" data-v="set" onclick="nav('set')">⚙ الإعدادات</button>
   </nav>
+  <div class="sbot" id="ub"></div>
 </aside>
 <div class="ov" id="ov" onclick="menu()"></div>
 <main class="main">
@@ -98,21 +101,24 @@ label{font-size:11px;color:var(--muted);display:block;margin-bottom:4px}
 </main>
 <div class="toast" id="ts"></div>
 <div id="rc"></div>
+<div class="lg" id="lg"><div class="card lgc"><div style="text-align:center;margin-bottom:16px"><div class="bi" style="margin:0 auto 10px;color:#fff">P</div><h3 id="lgn" style="margin:0">PHARMARON</h3></div><label>المستخدم</label><select id="lgu"></select><label style="margin-top:12px">الرمز السري</label><input id="lgp" type="password" autocomplete="off" onkeydown="if(event.key==='Enter')doLogin()"><button class="btn" style="width:100%;margin-top:16px" onclick="doLogin()">دخول</button></div></div>
 <script>
 var $=function(s){return document.querySelector(s)};
 var T={dash:'لوحة التحكم',pos:'الكاشير',prods:'المنتجات',buy:'المشتريات',stock:'المخزون',ret:'المرتجعات',users:'المستخدمون',set:'الإعدادات'};
 var db={products:[],sales:[]},cart=[],qs='';
 try{var s=JSON.parse(localStorage.getItem('pharmaron'));if(s&&s.products)db=s}catch(e){}
-db.purchases=db.purchases||[];db.returns=db.returns||[];db.held=db.held||[];
+function normalize(){db.purchases=db.purchases||[];db.returns=db.returns||[];db.held=db.held||[];db.users=db.users||[];db.set=Object.assign({name:'PHARMARON',addr:'',phone:'',low:5,soon:90},db.set||{})}
+normalize();
 function save(){try{localStorage.setItem('pharmaron',JSON.stringify(db))}catch(e){}}
 function fmt(n){return '\u2066'+Number(n).toLocaleString('en-US')+' IQD\u2069'}
 function esc(t){return String(t).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
 function toast(m,ms){var t=$('#ts');t.textContent=m;t.style.display='block';clearTimeout(t.h);t.h=setTimeout(function(){t.style.display='none'},ms||2200)}
 function menu(){$('#sb').classList.toggle('open');$('#ov').classList.toggle('show')}
 function nav(v){
+  if(!can(v))return toast('ليست لديك صلاحية لهذا القسم');
   document.querySelectorAll('.mi').forEach(function(b){b.classList.toggle('active',b.dataset.v===v)});
   $('#pt').textContent=T[v];$('#sb').classList.remove('open');$('#ov').classList.remove('show');
-  var pages={dash:dash,pos:pos,prods:prods,buy:buy,stock:stock,ret:ret};
+  var pages={dash:dash,pos:pos,prods:prods,buy:buy,stock:stock,ret:ret,users:users,set:settings};
   if(pages[v])pages[v]();
   else $('#c').innerHTML='<div class="card empty">قسم '+T[v]+' قيد التطوير، وسيُبنى في المرحلة التالية.</div>';
 }
@@ -121,7 +127,7 @@ function dash(){
   var sum=t.reduce(function(a,x){return a+x.total},0),pr=t.reduce(function(a,x){return a+x.profit},0);
   var rt=db.returns.filter(function(x){return new Date(x.t).toDateString()===d});
   sum-=rt.reduce(function(a,x){return a+x.total},0);pr-=rt.reduce(function(a,x){return a+x.profit},0);
-  var low=db.products.filter(function(p){return p.qty<=5}).length;
+  var low=db.products.filter(function(p){return p.qty<=db.set.low}).length;
   var rec=db.sales.slice(-5).reverse().map(function(x){return '<tr><td>#'+x.id+'</td><td>'+new Date(x.t).toLocaleTimeString('ar-IQ-u-nu-latn',{hour:'2-digit',minute:'2-digit'})+'</td><td>'+x.n+' صنف</td><td>'+fmt(x.total)+'</td></tr>'}).join('');
   $('#c').innerHTML='<div class="stats">'+
    [['مبيعات اليوم',fmt(sum)],['أرباح اليوم',fmt(pr)],['عدد الفواتير',t.length],['المنتجات',db.products.length]].map(function(a){return '<div class="card"><div class="sl">'+a[0]+'</div><div class="sv">'+a[1]+'</div></div>'}).join('')+'</div>'+
@@ -189,7 +195,7 @@ function listP(){
         <td>${esc(p.form || '-')}</td>
         <td>${fmt(p.saleMajor || 0)}</td>
         <td>${fmt(p.saleMinor || 0)}</td>
-        <td class="${qty<=5?'low':''}">${qty} ${esc(p.minorUnit || '')}</td>
+        <td class="${qty<=db.set.low?'low':''}">${qty} ${esc(p.minorUnit || '')}</td>
         <td><button class="btn sm red" onclick="delP(${p.id})">حذف</button></td>
       </tr>
     `;
@@ -424,14 +430,14 @@ function stRows(){
 }
 function stock(){
   var rows=stRows();
-  var low=db.products.filter(function(p){return p.qty<=5}).length;
-  var soon=rows.filter(function(x){return x.d!==null&&x.d>=0&&x.d<=90}).length;
+  var low=db.products.filter(function(p){return p.qty<=db.set.low}).length;
+  var soon=rows.filter(function(x){return x.d!==null&&x.d>=0&&x.d<=db.set.soon}).length;
   var exp=rows.filter(function(x){return x.d!==null&&x.d<0}).length;
   var tabs=[['all','الكل'],['low','النواقص'],['soon','قريب الانتهاء'],['exp','منتهي']].map(function(t){
     return '<button class="btn sm '+(sf===t[0]?'':'gray')+'" onclick="sf=\''+t[0]+'\';stock()">'+t[1]+'</button>';
   }).join('');
   $('#c').innerHTML='<div class="stats">'+
-   [['عدد الأصناف',db.products.length],['نواقص المخزون',low],['قريب الانتهاء (90 يوماً)',soon],['وجبات منتهية',exp]].map(function(a){return '<div class="card"><div class="sl">'+a[0]+'</div><div class="sv">'+a[1]+'</div></div>'}).join('')+'</div>'+
+   [['عدد الأصناف',db.products.length],['نواقص المخزون',low],['قريب الانتهاء ('+db.set.soon+' يوماً)',soon],['وجبات منتهية',exp]].map(function(a){return '<div class="card"><div class="sl">'+a[0]+'</div><div class="sv">'+a[1]+'</div></div>'}).join('')+'</div>'+
    '<div class="card"><div class="tabs">'+tabs+'</div><input id="sqi" type="search" placeholder="ابحث بالاسم أو الباركود أو رقم الوجبة..." value="'+esc(sq2)+'" oninput="sq2=this.value;stList()" style="margin-bottom:12px"><div class="tw" id="sl"></div></div>';
   stList();
 }
@@ -439,8 +445,8 @@ function stList(){
   var q=sq2.trim().toLowerCase();
   var rows=stRows().filter(function(x){
     if(q&&(x.p.name+' '+(x.p.barcode||'')+' '+(x.b?x.b.batchNo:'')).toLowerCase().indexOf(q)<0)return false;
-    if(sf==='low')return x.p.qty<=5;
-    if(sf==='soon')return x.d!==null&&x.d>=0&&x.d<=90;
+    if(sf==='low')return x.p.qty<=db.set.low;
+    if(sf==='soon')return x.d!==null&&x.d>=0&&x.d<=db.set.soon;
     if(sf==='exp')return x.d!==null&&x.d<0;
     return true;
   });
@@ -448,9 +454,9 @@ function stList(){
     var st,w='';
     if(!x.b)st='<span class="bg r">نفد</span>';
     else if(x.d<0){st='<span class="bg r">منتهي</span>';w='<button class="btn sm red" onclick="stWd('+x.p.id+','+x.b.id+')">سحب</button>'}
-    else if(x.d<=90)st='<span class="bg o">ينتهي خلال '+x.d+' يوماً</span>';
+    else if(x.d<=db.set.soon)st='<span class="bg o">ينتهي خلال '+x.d+' يوماً</span>';
     else st='<span class="bg g">سليم</span>';
-    return '<tr><td>'+esc(x.p.name)+'</td><td>'+esc(x.b?x.b.batchNo||'-':'-')+'</td><td>'+(x.b?esc(x.b.expiry):'-')+'</td><td class="'+(x.p.qty<=5?'low':'')+'">'+(x.b?esc(qtxt(x.p,x.b.qtyMinor)):'0')+'</td><td>'+st+'</td><td>'+w+'</td></tr>';
+    return '<tr><td>'+esc(x.p.name)+'</td><td>'+esc(x.b?x.b.batchNo||'-':'-')+'</td><td>'+(x.b?esc(x.b.expiry):'-')+'</td><td class="'+(x.p.qty<=db.set.low?'low':'')+'">'+(x.b?esc(qtxt(x.p,x.b.qtyMinor)):'0')+'</td><td>'+st+'</td><td>'+w+'</td></tr>';
   }).join('');
   $('#sl').innerHTML=h?'<table><tr><th>الدواء</th><th>الوجبة</th><th>الانتهاء</th><th>الكمية</th><th>الحالة</th><th></th></tr>'+h+'</table>':'<div class="empty">لا توجد نتائج.</div>';
 }
@@ -472,7 +478,119 @@ function warn(p){
   var t=todayStr(),bs=p.batches.filter(function(b){return b.qtyMinor>0&&b.expiry>=t}).sort(function(a,b){return a.expiry>b.expiry?1:-1});
   if(!bs.length)return '';
   var d=dLeft(bs[0].expiry);
-  return d<=90?'<br><span class="bg o">'+(d===0?'وجبة تنتهي اليوم':'وجبة تنتهي خلال '+d+' يوماً')+'</span>':'';
+  return d<=db.set.soon?'<br><span class="bg o">'+(d===0?'وجبة تنتهي اليوم':'وجبة تنتهي خلال '+d+' يوماً')+'</span>':'';
+}
+var cu=null;
+var ROLES={m:{n:'مدير',a:'all'},p:{n:'صيدلي',a:['dash','pos','prods','buy','stock','ret']},c:{n:'كاشير',a:['pos','ret']}};
+function can(v){return !cu||ROLES[cu.r].a==='all'||ROLES[cu.r].a.indexOf(v)>-1}
+function sha(t){
+  var d='pharmaron|'+t;
+  if(window.crypto&&crypto.subtle)return crypto.subtle.digest('SHA-256',new TextEncoder().encode(d)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return ('0'+x.toString(16)).slice(-2)}).join('')});
+  return Promise.resolve(btoa(unescape(encodeURIComponent(d))));
+}
+function boot(){
+  try{var id=sessionStorage.getItem('ph_user');if(id)cu=db.users.find(function(u){return u.id===+id})||null}catch(e){}
+  if(db.users.length&&!cu)showLogin();else enter();
+}
+function enter(){
+  $('#lg').classList.remove('show');
+  document.querySelectorAll('.mi').forEach(function(b){b.style.display=can(b.dataset.v)?'':'none'});
+  userBox();
+  nav(can('dash')?'dash':'pos');
+}
+function userBox(){
+  $('#ub').innerHTML=cu?'<div class="av">'+esc(cu.name.charAt(0))+'</div><div>'+esc(cu.name)+'<small>'+ROLES[cu.r].n+'</small></div><button onclick="logout()">خروج</button>':'<div class="av">م</div><div>وضع مفتوح<small>بدون تسجيل دخول</small></div>';
+}
+function showLogin(){
+  $('#c').innerHTML='';
+  $('#lgn').textContent=db.set.name;
+  $('#lgu').innerHTML=db.users.map(function(u){return '<option value="'+u.id+'">'+esc(u.name)+' ('+ROLES[u.r].n+')</option>'}).join('');
+  $('#lgp').value='';$('#lg').classList.add('show');$('#lgp').focus();
+}
+function doLogin(){
+  var u=db.users.find(function(x){return x.id===+$('#lgu').value});
+  if(!u)return;
+  sha($('#lgp').value).then(function(h){
+    if(h!==u.h){$('#lgp').value='';return toast('الرمز السري غير صحيح')}
+    cu=u;try{sessionStorage.setItem('ph_user',u.id)}catch(e){}
+    cart=[];enter();
+  });
+}
+function logout(){cu=null;try{sessionStorage.removeItem('ph_user')}catch(e){}showLogin()}
+function users(){
+  var rows=db.users.map(function(u){
+    return '<tr><td>'+esc(u.name)+'</td><td>'+ROLES[u.r].n+'</td><td><button class="btn sm gray" onclick="uPin('+u.id+')">تغيير الرمز</button> <button class="btn sm red" onclick="uDel('+u.id+')">حذف</button></td></tr>';
+  }).join('');
+  $('#c').innerHTML=(db.users.length?'':'<div class="card" style="margin-bottom:15px;border-color:var(--teal)">النظام حالياً مفتوح لأي شخص. أضف مديراً أولاً لتفعيل تسجيل الدخول.</div>')+
+   '<div class="card" style="margin-bottom:15px"><h3>إضافة مستخدم</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end"><div><label>الاسم</label><input id="un"></div><div><label>الصلاحية</label><select id="ur"><option value="m">مدير (كل الصلاحيات)</option><option value="p">صيدلي</option><option value="c">كاشير (البيع والمرتجعات)</option></select></div><div><label>الرمز السري (4 أحرف أو أكثر)</label><input id="up" type="password" autocomplete="new-password"></div><button class="btn" onclick="uAdd()">إضافة</button></div></div>'+
+   '<div class="card"><h3>المستخدمون</h3>'+(rows?'<div class="tw"><table><tr><th>الاسم</th><th>الصلاحية</th><th></th></tr>'+rows+'</table></div>':'<div class="empty">لا يوجد مستخدمون بعد.</div>')+'</div>';
+}
+function uAdd(){
+  var n=$('#un').value.trim(),role=$('#ur').value,pin=$('#up').value;
+  if(!n)return toast('أدخل الاسم');
+  if(pin.length<4)return toast('الرمز السري 4 أحرف على الأقل');
+  if(db.users.some(function(u){return u.name===n}))return toast('هذا الاسم مستخدم مسبقاً');
+  if(!db.users.length&&role!=='m')return toast('أول مستخدم يجب أن يكون مديراً');
+  sha(pin).then(function(h){
+    var u={id:Date.now(),name:n,r:role,h:h},first=!db.users.length;
+    db.users.push(u);save();
+    if(first){cu=u;try{sessionStorage.setItem('ph_user',u.id)}catch(e){}enter();nav('users')}
+    else users();
+    toast('تمت إضافة المستخدم');
+  });
+}
+function uPin(id){
+  var u=db.users.find(function(x){return x.id===id}),v=prompt('الرمز السري الجديد لـ '+u.name+' (4 أحرف على الأقل)');
+  if(v===null)return;
+  if(v.length<4)return toast('الرمز السري 4 أحرف على الأقل');
+  sha(v).then(function(h){u.h=h;save();toast('تم تغيير الرمز السري')});
+}
+function uDel(id){
+  var u=db.users.find(function(x){return x.id===id});
+  if(cu&&cu.id===id)return toast('لا يمكنك حذف حسابك الحالي');
+  if(u.r==='m'&&db.users.filter(function(x){return x.r==='m'}).length===1)return toast('لا يمكن حذف المدير الوحيد');
+  if(!confirm('حذف المستخدم '+u.name+'؟'))return;
+  db.users=db.users.filter(function(x){return x!==u});save();users();
+}
+function settings(){
+  var z=db.set;
+  $('#c').innerHTML='<div class="card" style="margin-bottom:15px"><h3>بيانات الصيدلية</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px"><div><label>اسم الصيدلية (يظهر على الوصل)</label><input id="sn" value="'+esc(z.name)+'"></div><div><label>العنوان</label><input id="sa" value="'+esc(z.addr)+'"></div><div><label>الهاتف</label><input id="sp" value="'+esc(z.phone)+'"></div></div>'+
+   '<h3 style="margin-top:22px">حدود التنبيه</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px"><div><label>نواقص المخزون: عند وصول الكمية إلى (وحدة صغرى)</label><input id="slow" type="number" min="0" value="'+z.low+'"></div><div><label>قرب الانتهاء: قبل كم يوماً</label><input id="ssoon" type="number" min="1" value="'+z.soon+'"></div></div><button class="btn" style="margin-top:16px" onclick="setSave()">حفظ الإعدادات</button></div>'+
+   '<div class="card" style="margin-bottom:15px"><h3>النسخ الاحتياطي</h3><p style="font-size:12px;color:var(--muted);margin-bottom:12px">بياناتك محفوظة في هذا المتصفح فقط. خذ نسخة احتياطية بانتظام، لأن مسح بيانات المتصفح أو تغيير الجهاز يحذفها.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" onclick="exportData()">تحميل نسخة احتياطية</button><label class="btn gray" style="margin:0;cursor:pointer;display:inline-block;font-size:14px;color:var(--text)">استعادة من ملف<input type="file" accept=".json,application/json" style="display:none" onchange="importData(this)"></label></div></div>'+
+   '<div class="card"><h3>منطقة الخطر</h3><button class="btn red" onclick="resetAll()">حذف جميع البيانات</button></div>';
+}
+function setSave(){
+  var low=Number($('#slow').value),soon=Number($('#ssoon').value);
+  if(!(low>=0)||!(soon>=1))return toast('تحقق من قيم التنبيه');
+  db.set={name:$('#sn').value.trim()||'PHARMARON',addr:$('#sa').value.trim(),phone:$('#sp').value.trim(),low:Math.floor(low),soon:Math.floor(soon)};
+  save();toast('تم حفظ الإعدادات');
+}
+function exportData(){
+  var b=new Blob([JSON.stringify(db)],{type:'application/json'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download='pharmaron-backup-'+todayStr()+'.json';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
+}
+function importData(inp){
+  var f=inp.files[0];if(!f)return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    try{
+      var d=JSON.parse(rd.result);
+      if(!d.products||!d.sales)throw 0;
+      if(!confirm('سيتم استبدال كل البيانات الحالية بالنسخة الاحتياطية. متابعة؟'))return;
+      db=d;normalize();save();
+      try{sessionStorage.removeItem('ph_user')}catch(e){}
+      location.reload();
+    }catch(e){toast('ملف النسخة الاحتياطية غير صالح')}
+  };
+  rd.readAsText(f);
+}
+function resetAll(){
+  if(!confirm('سيتم حذف جميع البيانات نهائياً. هل أنت متأكد؟'))return;
+  if(!confirm('تأكيد أخير: لا يمكن التراجع عن الحذف. متابعة؟'))return;
+  try{localStorage.removeItem('pharmaron');sessionStorage.removeItem('ph_user')}catch(e){}
+  location.reload();
 }
 var autoPrint=true,rId=0;
 function rcHtml(x){
@@ -480,7 +598,7 @@ function rcHtml(x){
   var rows=x.lines.map(function(l){
     return '<tr><td>'+esc(l.name)+'<br><small>'+l.q+' '+esc(l.un||'')+' × '+fmt(l.price)+'</small></td><td>'+fmt(l.q*l.price)+'</td></tr>';
   }).join('');
-  var h='<div style="text-align:center"><b style="font-size:17px">PHARMARON</b><br>'+d.toLocaleDateString('ar-IQ-u-nu-latn')+' '+d.toLocaleTimeString('ar-IQ-u-nu-latn',{hour:'2-digit',minute:'2-digit'})+'<br>فاتورة رقم #'+x.id+'</div><table style="margin-top:8px">'+rows+'</table>';
+  var h='<div style="text-align:center"><b style="font-size:17px">'+esc(db.set.name)+'</b><br>'+(db.set.addr?esc(db.set.addr)+'<br>':'')+(db.set.phone?esc(db.set.phone)+'<br>':'')+d.toLocaleDateString('ar-IQ-u-nu-latn')+' '+d.toLocaleTimeString('ar-IQ-u-nu-latn',{hour:'2-digit',minute:'2-digit'})+'<br>فاتورة رقم #'+x.id+(x.by?'<br>الكاشير: '+esc(x.by):'')+'</div><table style="margin-top:8px">'+rows+'</table>';
   if(x.discount>0)h+='<div class="sr"><span>المجموع</span><span>'+fmt(gross)+'</span></div><div class="sr"><span>الخصم</span><span>'+fmt(x.discount)+'</span></div>';
   h+='<div class="sr"><b>الإجمالي</b><b>'+fmt(x.total)+'</b></div>';
   if(x.paid>0)h+='<div class="sr"><span>المدفوع</span><span>'+fmt(x.paid)+'</span></div><div class="sr"><span>الباقي</span><span>'+fmt(x.paid-x.total)+'</span></div>';
@@ -603,7 +721,7 @@ function pos(){
 function res(){
   var l=qs.trim()?found(qs.trim()):[];
   $('#rs').innerHTML=l.map(function(p){
-    return '<button class="ri" onclick="add('+p.id+')"><span><b>'+esc(p.name)+'</b><small>'+esc(p.form||'')+' · <span class="'+(avail(p)<=5?'low':'')+'">متوفر '+avail(p)+' '+esc(p.minorUnit||'')+'</span></small></span><em>'+fmt(p.saleMinor||p.price)+'</em></button>';
+    return '<button class="ri" onclick="add('+p.id+')"><span><b>'+esc(p.name)+'</b><small>'+esc(p.form||'')+' · <span class="'+(avail(p)<=db.set.low?'low':'')+'">متوفر '+avail(p)+' '+esc(p.minorUnit||'')+'</span></small></span><em>'+fmt(p.saleMinor||p.price)+'</em></button>';
   }).join('');
 }
 function add(id){
@@ -681,13 +799,13 @@ function pay(){
     p.qty-=need;
     lines.push({id:p.id,name:p.name,u:c.u,un:c.u==='M'?p.majorUnit:p.minorUnit,q:c.q,price:uPrice(c,p),m:m,cost:p.cost,ded:ded,r:0});
   });
-  var sale={id:db.sales.length+1,t:Date.now(),total:net,discount:r[1],paid:paid,profit:net-cost,n:cart.length,lines:lines};
+  var sale={id:db.sales.length+1,t:Date.now(),total:net,discount:r[1],paid:paid,profit:net-cost,n:cart.length,by:cu?cu.name:'',lines:lines};
   db.sales.push(sale);save();
   cart=[];disc=0;paid=0;cartR();toast('تم البيع بنجاح · '+fmt(net));
   if(autoPrint)printSale(sale);
 }
 $('#dt').textContent='📅 '+new Date().toLocaleDateString('ar-IQ-u-nu-latn',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
-dash();
+boot();
 </script>
 </body>
 </html>
