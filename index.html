@@ -128,7 +128,7 @@ function prods(){
       <h3>إضافة منتج جديد</h3>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">
         <div><label>اسم المنتج</label><input id="n" placeholder="اسم الدواء"></div>
-        <div><label>الباركود</label><input id="bc" placeholder="باركود المنتج"></div>
+        <div><label>الباركود</label><input id="bc" placeholder="امسح الباركود بالقارئ" autocomplete="off" onkeydown="bcKey(event)"></div>
         <div><label>الشكل الدوائي</label>${sel('form',FORMS)}</div>
         <div><label>الوحدة الكبرى</label>${sel('major',MAJORS)}</div>
         <div><label>الوحدة الصغرى</label>${sel('minor',MINORS)}</div>
@@ -159,6 +159,7 @@ function prods(){
     </div>
   `;
   listP();
+  $('#bc').focus();
 }
 
 function listP(){
@@ -271,9 +272,22 @@ function delP(id){
   toast('تم حذف المنتج');
 }
 
+function bcKey(e){
+  if(e.key!=='Enter')return;
+  e.preventDefault();
+  var v=e.target.value.trim(),p=db.products.find(function(x){return x.barcode===v});
+  if(p){toast('الباركود مسجل مسبقاً: '+p.name);e.target.select();}
+  else if(v)$('#n').focus();
+}
+function scan(e){
+  if(e.key!=='Enter')return;
+  var v=e.target.value.trim(),p=db.products.find(function(x){return x.barcode&&x.barcode===v});
+  if(p){add(p.id);qs='';e.target.value='';plist();}
+  else if(/^\d{6,}$/.test(v))toast('هذا الباركود غير مسجل');
+}
 function pos(){
-  $('#c').innerHTML='<div class="pos"><div class="card"><input id="s" type="search" placeholder="ابحث عن منتج..." oninput="qs=this.value;plist()" value="'+esc(qs)+'"><div class="pl" id="pg"></div></div><div class="card"><h3>الفاتورة</h3><div id="ct"></div></div></div>';
-  plist();cartR();
+  $('#c').innerHTML='<div class="pos"><div class="card"><input id="s" type="search" placeholder="ابحث عن منتج..." oninput="qs=this.value;plist()" onkeydown="scan(event)" autocomplete="off" value="'+esc(qs)+'"><div class="pl" id="pg"></div></div><div class="card"><h3>الفاتورة</h3><div id="ct"></div></div></div>';
+  plist();cartR();$('#s').focus();
 }
 
 function plist(){
