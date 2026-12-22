@@ -112,7 +112,7 @@ var $=function(s){return document.querySelector(s)};
 var T={dash:'لوحة التحكم',pos:'الكاشير',prods:'المنتجات',buy:'المشتريات',stock:'المخزون',ret:'المرتجعات',users:'المستخدمون',set:'الإعدادات'};
 var db={products:[],sales:[]},cart=[],qs='';
 try{var s=JSON.parse(localStorage.getItem('pharmaron'));if(s&&s.products)db=s}catch(e){}
-function normalize(){db.purchases=db.purchases||[];db.returns=db.returns||[];db.held=db.held||[];db.users=db.users||[];db.set=Object.assign({name:'PHARMARON',addr:'',phone:'',low:5,soon:90},db.set||{})}
+function normalize(){db.purchases=db.purchases||[];db.returns=db.returns||[];db.held=db.held||[];db.users=db.users||[];db.set=Object.assign({name:'PHARMARON',addr:'',phone:'',low:5,soon:90,margin:20},db.set||{})}
 normalize();
 function save(){try{localStorage.setItem('pharmaron',JSON.stringify(db))}catch(e){}schedPush()}
 function fmt(n){return '\u2066'+Number(n).toLocaleString('en-US')+' IQD\u2069'}
@@ -146,7 +146,7 @@ function dash(){
 
 var FORMS=['أقراص','كبسولات','شراب','حقن','قطرة','مرهم','كريم','تحاميل','بخاخ','لصقة','محلول','مسحوق','أخرى'];
 var MAJORS=['علبة','باكيت','كرتونة','قنينة','عبوة','أنبوب','كيس'];
-var MINORS=['شريط','حبة','أمبولة','قنينة','أنبوب','كيس','فيال','عبوة'];
+var MINORS=['شريط','حبة','أمبولة','قنينة','أنبوب','كيس','فيال','عبوة','قطعة'];
 function sel(id,arr){
   return '<select id="'+id+'"><option value="">اختر...</option>'+arr.map(function(x){return '<option>'+x+'</option>'}).join('')+'</select>';
 }
@@ -155,7 +155,7 @@ function prods(){
     <div class="card" style="margin-bottom:15px">
       <h3>إضافة منتج جديد</h3>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">
-        <div><label>اسم المنتج</label><input id="n" placeholder="اسم الدواء"></div>
+        <div style="position:relative"><label>اسم المنتج</label><input id="n" placeholder="اكتب اسم الدواء للبحث في الكتالوج" autocomplete="off" oninput="catQ(this.value)" onblur="setTimeout(function(){var b=$('#crs');if(b)b.innerHTML=''},250)"><div id="crs" class="rs" style="right:0;left:auto;top:100%;min-width:min(460px,86vw)"></div></div>
         <div><label>الباركود</label><div style="display:flex;gap:6px"><input id="bc" placeholder="امسح الباركود بالقارئ" autocomplete="off" onkeydown="bcKey(event)"><button class="btn gray" type="button" onclick="camBc()">📷</button></div></div>
         <div><label>الشكل الدوائي</label>${sel('form',FORMS)}</div>
         <div><label>الوحدة الكبرى</label>${sel('major',MAJORS)}</div>
@@ -329,7 +329,7 @@ function bcKey(e){
   e.preventDefault();
   var v=e.target.value.trim(),p=db.products.find(function(x){return x.barcode===v});
   if(p){toast('الباركود مسجل مسبقاً: '+p.name);e.target.select();}
-  else if(v)$('#n').focus();
+  else if(v)catByCode(v);
 }
 var pLines=[],pSup='',pNo='',pq='';
 function buy(){
@@ -603,7 +603,7 @@ function loadAll(){
         db[t]=r[i+1].map(function(x){snap[t][x.id]=JSON.stringify(x.data);return x.data});
       });
     }
-    if(r[4]&&r[4][0]){db.set=Object.assign({name:'PHARMARON',addr:'',phone:'',low:5,soon:90},r[4][0].data);snap.set=JSON.stringify(db.set)}
+    if(r[4]&&r[4][0]){db.set=Object.assign({name:'PHARMARON',addr:'',phone:'',low:5,soon:90,margin:20},r[4][0].data);snap.set=JSON.stringify(db.set)}
     lastPull=t0;
     try{localStorage.setItem('pharmaron',JSON.stringify(db))}catch(e){}
   });
@@ -723,7 +723,7 @@ function pull(){
       });
     });
     if(r[5]&&r[5][0]){
-      var d2=Object.assign({name:'PHARMARON',addr:'',phone:'',low:5,soon:90},r[5][0].data),k2=JSON.stringify(d2);
+      var d2=Object.assign({name:'PHARMARON',addr:'',phone:'',low:5,soon:90,margin:20},r[5][0].data),k2=JSON.stringify(d2);
       if(JSON.stringify(db.set)===snap.set&&k2!==snap.set){db.set=d2;snap.set=k2;ch=true}
     }
     lastPull=t0;setSt(true);
@@ -763,13 +763,90 @@ function uDel(id){
 function settings(){
   var z=db.set;
   $('#c').innerHTML='<div class="card" style="margin-bottom:15px"><h3>بيانات الصيدلية</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px"><div><label>اسم الصيدلية (يظهر على الوصل)</label><input id="sn" value="'+esc(z.name)+'"></div><div><label>العنوان</label><input id="sa" value="'+esc(z.addr)+'"></div><div><label>الهاتف</label><input id="sp" value="'+esc(z.phone)+'"></div></div>'+
-   '<h3 style="margin-top:22px">حدود التنبيه</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px"><div><label>نواقص المخزون: عند وصول الكمية إلى (وحدة صغرى)</label><input id="slow" type="number" min="0" value="'+z.low+'"></div><div><label>قرب الانتهاء: قبل كم يوماً</label><input id="ssoon" type="number" min="1" value="'+z.soon+'"></div></div><button class="btn" style="margin-top:16px" onclick="setSave()">حفظ الإعدادات</button></div>'+
+   '<h3 style="margin-top:22px">حدود التنبيه</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px"><div><label>نواقص المخزون: عند وصول الكمية إلى (وحدة صغرى)</label><input id="slow" type="number" min="0" value="'+z.low+'"></div><div><label>قرب الانتهاء: قبل كم يوماً</label><input id="ssoon" type="number" min="1" value="'+z.soon+'"></div><div><label>هامش الربح للأسعار المقترحة من الكتالوج (%)</label><input id="smar" type="number" min="0" value="'+z.margin+'"></div></div><button class="btn" style="margin-top:16px" onclick="setSave()">حفظ الإعدادات</button></div>'+
+   '<div class="card" style="margin-bottom:15px"><h3>كتالوج الأدوية المركزي</h3><p style="font-size:12px;color:var(--muted);margin-bottom:12px">ملف CSV يضم أسماء الأدوية وتفاصيلها، فتظهر عند كتابة اسم الدواء في قسم المنتجات. إعادة رفع الملف تحدّث الأدوية الموجودة ولا تكرّرها.</p><label class="btn" style="margin:0;cursor:pointer;display:inline-block;font-size:14px;color:#fff">اختيار ملف الكتالوج<input type="file" accept=".csv,text/csv" style="display:none" onchange="importCatalog(this)"></label><div id="cst" style="margin-top:12px;font-size:13px"></div></div>'+
    '<div class="card"><h3>النسخ الاحتياطي</h3><p style="font-size:12px;color:var(--muted);margin-bottom:12px">بياناتك محفوظة في السحابة وتظهر على كل الأجهزة. يمكنك مع ذلك تحميل نسخة احتياطية منها في ملف.</p><button class="btn" onclick="exportData()">تحميل نسخة احتياطية</button></div>';
+}
+var catRes=[],catT=null,catSeq=0;
+var CATSEL='select=id,name,barcode,maker,sci,form,units,major,minor,buy';
+function cl250(x){return Math.ceil(x/250)*250}
+function catQ(v){
+  clearTimeout(catT);
+  v=(v||'').trim();
+  if(v.length<2){var b0=$('#crs');if(b0)b0.innerHTML='';return}
+  catT=setTimeout(function(){
+    var seq=++catSeq,w=v.replace(/[,()*%\\]/g,' ').trim().split(/\s+/).filter(Boolean);
+    if(!w.length)return;
+    var enc=encodeURIComponent('*'+w.join('*')+'*'),f='name.ilike.'+enc+',sci.ilike.'+enc;
+    if(/^\d{6,}$/.test(v))f+=',barcode.eq.'+encodeURIComponent(v);
+    api('/rest/v1/catalog?'+CATSEL+'&or=('+f+')&order=name.asc&limit=8').then(function(rows){
+      if(seq!==catSeq)return;
+      catRes=rows||[];
+      var box=$('#crs');if(!box)return;
+      box.innerHTML=catRes.length?catRes.map(function(c,i){
+        return '<button class="ri" onmousedown="event.preventDefault()" onclick="catPick('+i+')"><span><b>'+esc(c.name)+'</b><small>'+esc([c.maker,c.sci].filter(Boolean).join(' · '))+'</small></span>'+(c.buy?'<em>'+fmt(c.buy)+'</em>':'')+'</button>';
+      }).join(''):'<div class="empty" style="padding:12px">لا توجد نتائج في الكتالوج، يمكنك إدخال الدواء يدوياً</div>';
+    }).catch(function(){var box=$('#crs');if(box)box.innerHTML='<div class="empty" style="padding:12px">تعذر البحث في الكتالوج</div>'});
+  },250);
+}
+function catPick(i){
+  var c=catRes[i];if(!c)return;
+  function put(id,v){var e=$('#'+id);if(e)e.value=v==null?'':v}
+  put('n',c.name);put('bc',c.barcode);put('form',c.form);put('major',c.major);put('minor',c.minor);put('units',c.units||1);
+  put('buyPrice',c.buy);
+  if(c.buy){var m=(db.set.margin||0)/100,mj=cl250(c.buy*(1+m));put('majorPrice',mj);put('minorPrice',cl250(mj/(c.units||1)))}
+  var b=$('#crs');if(b)b.innerHTML='';
+  if(c.barcode&&db.products.some(function(p){return p.barcode===c.barcode}))toast('هذا الدواء مضاف مسبقاً إلى المنتجات',3500);
+  var nx=$(c.buy?'#batchNo':'#buyPrice');if(nx)nx.focus();
+}
+function catByCode(v){
+  api('/rest/v1/catalog?'+CATSEL+'&barcode=eq.'+encodeURIComponent(v)+'&limit=1').then(function(rows){
+    if(rows&&rows[0]){catRes=rows;catPick(0);toast('تم جلب بيانات الدواء من الكتالوج')}
+    else $('#n').focus();
+  }).catch(function(){$('#n').focus()});
+}
+function csvParse(t){
+  var rows=[],row=[],f='',q=false,i=0,n=t.length;
+  if(t.charCodeAt(0)===0xFEFF)i=1;
+  for(;i<n;i++){
+    var ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+    else if(ch==='"')q=true;
+    else if(ch===','){row.push(f);f=''}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.length>1||row[0]!=='')rows.push(row);row=[]}
+    else f+=ch;
+  }
+  if(f!==''||row.length){row.push(f);rows.push(row)}
+  return rows;
+}
+function importCatalog(inp){
+  var f=inp.files[0],st=$('#cst');if(!f)return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    var rows=csvParse(rd.result),h=rows.shift(),ix={};
+    h.forEach(function(k,i){ix[k.trim()]=i});
+    if(ix.id===undefined||ix.name===undefined){st.textContent='ملف غير صالح: الأعمدة id و name مطلوبة';return}
+    var data=rows.map(function(r){
+      var num=function(k){var v=r[ix[k]];return v===''||v===undefined?null:Number(v)};
+      return {id:Number(r[ix.id]),name:r[ix.name],barcode:r[ix.barcode]||null,maker:r[ix.maker]||null,sci:r[ix.sci]||null,form:r[ix.form]||null,units:num('units'),major:r[ix.major]||null,minor:r[ix.minor]||null,buy:num('buy')};
+    }).filter(function(x){return x.id&&x.name});
+    var done=0;
+    function step(){
+      if(done>=data.length){st.textContent='تم استيراد '+done+' دواء إلى الكتالوج ✓';return Promise.resolve()}
+      var ch=data.slice(done,done+1000);
+      return api('/rest/v1/catalog?on_conflict=id',{m:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},b:ch}).then(function(){
+        done+=ch.length;st.textContent='جاري الاستيراد... '+done+' / '+data.length;return step();
+      });
+    }
+    st.textContent='جاري الاستيراد... 0 / '+data.length;
+    step().catch(function(e){st.textContent='توقف الاستيراد عند '+done+': '+String(e.message||e).slice(0,140)});
+  };
+  rd.readAsText(f);inp.value='';
 }
 function setSave(){
   var low=Number($('#slow').value),soon=Number($('#ssoon').value);
   if(!(low>=0)||!(soon>=1))return toast('تحقق من قيم التنبيه');
-  db.set={name:$('#sn').value.trim()||'PHARMARON',addr:$('#sa').value.trim(),phone:$('#sp').value.trim(),low:Math.floor(low),soon:Math.floor(soon)};
+  db.set={name:$('#sn').value.trim()||'PHARMARON',addr:$('#sa').value.trim(),phone:$('#sp').value.trim(),low:Math.floor(low),soon:Math.floor(soon),margin:Math.max(0,Number($('#smar').value)||0)};
   save();toast('تم حفظ الإعدادات');
 }
 function exportData(){
