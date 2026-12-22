@@ -69,6 +69,7 @@ label{font-size:11px;color:var(--muted);display:block;margin-bottom:4px}
 @media print{body>*:not(#rc){display:none!important}#rc{display:block;width:72mm;margin:0 auto;color:#000;background:#fff;font-size:12px;line-height:1.6}#rc table{width:100%;border-collapse:collapse}#rc td{padding:3px 0;border-bottom:1px dashed #999;white-space:normal;font-size:12px}#rc td:last-child{text-align:left;white-space:nowrap}@page{margin:4mm}}
 .lg{position:fixed;inset:0;background:var(--bg);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}.lg.show{display:flex}.lgc{width:100%;max-width:360px}
 .sbot{margin-top:auto;border-top:1px solid rgba(255,255,255,.1);padding-top:14px;display:flex;align-items:center;gap:10px;font-size:13px}.sbot .av{width:36px;height:36px;border-radius:11px;background:#24516b;display:grid;place-items:center;font-weight:700;flex:none}.sbot small{display:block;font-size:10px;color:#aab9c8}.sbot button{margin-right:auto;background:rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:6px 10px;font-size:12px}
+@media(max-width:760px){#sy{display:block;margin-right:auto}}
 </style>
 </head>
 <body>
@@ -96,12 +97,13 @@ label{font-size:11px;color:var(--muted);display:block;margin-bottom:4px}
     <button class="burger" onclick="menu()">☰</button>
     <div><h1 id="pt">لوحة التحكم</h1><p>نظام إدارة الصيدلية</p></div>
     <div class="dt" id="dt"></div>
+    <div class="dt" id="sy" style="margin-right:0"></div>
   </header>
   <section class="content" id="c"></section>
 </main>
 <div class="toast" id="ts"></div>
 <div id="rc"></div>
-<div class="lg" id="lg"><div class="card lgc"><div style="text-align:center;margin-bottom:16px"><div class="bi" style="margin:0 auto 10px;color:#fff">P</div><h3 id="lgn" style="margin:0">PHARMARON</h3></div><label>المستخدم</label><select id="lgu"></select><label style="margin-top:12px">الرمز السري</label><input id="lgp" type="password" autocomplete="off" onkeydown="if(event.key==='Enter')doLogin()"><button class="btn" style="width:100%;margin-top:16px" onclick="doLogin()">دخول</button></div></div>
+<div class="lg" id="lg"><div class="card lgc"><div style="text-align:center;margin-bottom:16px"><div class="bi" style="margin:0 auto 10px;color:#fff">P</div><h3 id="lgn" style="margin:0">PHARMARON</h3></div><label>البريد الإلكتروني</label><input id="lgu" type="email" dir="ltr" autocomplete="username"><label style="margin-top:12px">كلمة المرور</label><input id="lgp" type="password" dir="ltr" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"><button class="btn" style="width:100%;margin-top:16px" onclick="doLogin()">دخول</button></div></div>
 <script>
 var $=function(s){return document.querySelector(s)};
 var T={dash:'لوحة التحكم',pos:'الكاشير',prods:'المنتجات',buy:'المشتريات',stock:'المخزون',ret:'المرتجعات',users:'المستخدمون',set:'الإعدادات'};
@@ -109,13 +111,14 @@ var db={products:[],sales:[]},cart=[],qs='';
 try{var s=JSON.parse(localStorage.getItem('pharmaron'));if(s&&s.products)db=s}catch(e){}
 function normalize(){db.purchases=db.purchases||[];db.returns=db.returns||[];db.held=db.held||[];db.users=db.users||[];db.set=Object.assign({name:'PHARMARON',addr:'',phone:'',low:5,soon:90},db.set||{})}
 normalize();
-function save(){try{localStorage.setItem('pharmaron',JSON.stringify(db))}catch(e){}}
+function save(){try{localStorage.setItem('pharmaron',JSON.stringify(db))}catch(e){}schedPush()}
 function fmt(n){return '\u2066'+Number(n).toLocaleString('en-US')+' IQD\u2069'}
 function esc(t){return String(t).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
 function toast(m,ms){var t=$('#ts');t.textContent=m;t.style.display='block';clearTimeout(t.h);t.h=setTimeout(function(){t.style.display='none'},ms||2200)}
 function menu(){$('#sb').classList.toggle('open');$('#ov').classList.toggle('show')}
 function nav(v){
   if(!can(v))return toast('ليست لديك صلاحية لهذا القسم');
+  curV=v;
   document.querySelectorAll('.mi').forEach(function(b){b.classList.toggle('active',b.dataset.v===v)});
   $('#pt').textContent=T[v];$('#sb').classList.remove('open');$('#ov').classList.remove('show');
   var pages={dash:dash,pos:pos,prods:prods,buy:buy,stock:stock,ret:ret,users:users,set:settings};
@@ -128,7 +131,7 @@ function dash(){
   var rt=db.returns.filter(function(x){return new Date(x.t).toDateString()===d});
   sum-=rt.reduce(function(a,x){return a+x.total},0);pr-=rt.reduce(function(a,x){return a+x.profit},0);
   var low=db.products.filter(function(p){return p.qty<=db.set.low}).length;
-  var rec=db.sales.slice(-5).reverse().map(function(x){return '<tr><td>#'+x.id+'</td><td>'+new Date(x.t).toLocaleTimeString('ar-IQ-u-nu-latn',{hour:'2-digit',minute:'2-digit'})+'</td><td>'+x.n+' صنف</td><td>'+fmt(x.total)+'</td></tr>'}).join('');
+  var rec=db.sales.slice(-5).reverse().map(function(x){return '<tr><td>#'+(x.no||x.id)+'</td><td>'+new Date(x.t).toLocaleTimeString('ar-IQ-u-nu-latn',{hour:'2-digit',minute:'2-digit'})+'</td><td>'+x.n+' صنف</td><td>'+fmt(x.total)+'</td></tr>'}).join('');
   $('#c').innerHTML='<div class="stats">'+
    [['مبيعات اليوم',fmt(sum)],['أرباح اليوم',fmt(pr)],['عدد الفواتير',t.length],['المنتجات',db.products.length]].map(function(a){return '<div class="card"><div class="sl">'+a[0]+'</div><div class="sv">'+a[1]+'</div></div>'}).join('')+'</div>'+
    '<div class="quick"><button class="card qc" onclick="nav(\'pos\')"><div class="qi">▣</div><b>نقطة البيع</b><small>بدء فاتورة جديدة</small></button>'+
@@ -337,7 +340,7 @@ function buy(){
 }
 function histR(){
   var r=db.purchases.slice(-5).reverse().map(function(x){
-    return '<tr><td>#'+x.id+'</td><td>'+new Date(x.t).toLocaleDateString('ar-IQ-u-nu-latn')+'</td><td>'+esc(x.supplier||'-')+'</td><td>'+x.n+' صنف</td><td>'+fmt(x.total)+'</td></tr>';
+    return '<tr><td>#'+(x.no||x.id)+'</td><td>'+new Date(x.t).toLocaleDateString('ar-IQ-u-nu-latn')+'</td><td>'+esc(x.supplier||'-')+'</td><td>'+x.n+' صنف</td><td>'+fmt(x.total)+'</td></tr>';
   }).join('');
   $('#phist').innerHTML=r?'<table><tr><th>الفاتورة</th><th>التاريخ</th><th>المورد</th><th>الأصناف</th><th>الإجمالي</th></tr>'+r+'</table>':'<div class="empty">لا توجد فواتير شراء بعد.</div>';
 }
@@ -406,7 +409,7 @@ function bsave(){
     p.purchasePrice=l.price;
     p.cost=l.price/units;
   });
-  db.purchases.push({id:db.purchases.length+1,t:Date.now(),supplier:pSup.trim(),no:pNo.trim(),total:total,n:pLines.length});
+  db.purchases.push({id:Date.now(),no:nextNo(db.purchases),t:Date.now(),supplier:pSup.trim(),no:pNo.trim(),total:total,n:pLines.length});
   save();
   var n=pLines.length;
   pLines=[];pSup='';pNo='';
@@ -480,17 +483,94 @@ function warn(p){
   var d=dLeft(bs[0].expiry);
   return d<=db.set.soon?'<br><span class="bg o">'+(d===0?'وجبة تنتهي اليوم':'وجبة تنتهي خلال '+d+' يوماً')+'</span>':'';
 }
-var cu=null;
+var cu=null,tok=null,rtok=null,texp=0,rp=null,snap={products:{},sales:{},purchases:{},returns:{},set:''},revs={},lastPull='',pushing=false,pulling=false,pushN=0,pt=null,syncT=null,curV='dash';
+var SB={url:'https://wfxtmihsuxambqicytci.supabase.co',key:'sb_publishable_JO-cg2lG_ZzQ4dv-zYAJQA_1Qd7Ovgy'};
 var ROLES={m:{n:'مدير',a:'all'},p:{n:'صيدلي',a:['dash','pos','prods','buy','stock','ret']},c:{n:'كاشير',a:['pos','ret']}};
-function can(v){return !cu||ROLES[cu.r].a==='all'||ROLES[cu.r].a.indexOf(v)>-1}
-function sha(t){
-  var d='pharmaron|'+t;
-  if(window.crypto&&crypto.subtle)return crypto.subtle.digest('SHA-256',new TextEncoder().encode(d)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return ('0'+x.toString(16)).slice(-2)}).join('')});
-  return Promise.resolve(btoa(unescape(encodeURIComponent(d))));
+function can(v){return !!cu&&(ROLES[cu.r].a==='all'||ROLES[cu.r].a.indexOf(v)>-1)}
+function nextNo(a){var m=0;a.forEach(function(x){var n=x.no||(x.id<1e9?x.id:0);if(n>m)m=n});return m+1}
+function setSt(ok,m){var e=$('#sy');if(!e)return;e.textContent=ok?'● متصل':'⚠ '+(m||'غير متصل');e.style.color=ok?'#169d78':'#d95c5c'}
+
+/* ---- REST + auth ---- */
+function authPost(path,body){
+  return fetch(SB.url+path,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(d){return {ok:r.ok,d:d}})});
 }
+function setSess(d){
+  tok=d.access_token;rtok=d.refresh_token;texp=Date.now()+(d.expires_in||3600)*1000;
+  try{localStorage.setItem('ph_sess',JSON.stringify({r:rtok,u:d.user.id}))}catch(e){}
+}
+function refreshTok(){
+  if(!rtok)return Promise.reject(new Error('no session'));
+  if(rp)return rp;
+  rp=authPost('/auth/v1/token?grant_type=refresh_token',{refresh_token:rtok}).then(function(x){rp=null;if(!x.ok)throw new Error('session expired');setSess(x.d)},function(e){rp=null;throw e});
+  return rp;
+}
+function ensureTok(){return tok&&Date.now()<texp-60000?Promise.resolve():refreshTok()}
+function api(path,o){
+  o=o||{};
+  return ensureTok().then(function(){
+    var h={apikey:SB.key,Authorization:'Bearer '+tok,'Content-Type':'application/json'};
+    Object.assign(h,o.h||{});
+    return fetch(SB.url+path,{method:o.m||'GET',headers:h,body:o.b?JSON.stringify(o.b):undefined});
+  }).then(function(r){
+    if(!r.ok)return r.text().then(function(t){var e=new Error(t||String(r.status));e.status=r.status;throw e});
+    return r.status===204?null:r.text().then(function(t){return t?JSON.parse(t):null});
+  });
+}
+function getAll(path){
+  var out=[],from=0;
+  function step(){
+    return api(path,{h:{'Range-Unit':'items','Range':from+'-'+(from+999)}}).then(function(rows){
+      rows=rows||[];out=out.concat(rows);
+      if(rows.length===1000){from+=1000;return step()}
+      return out;
+    },function(e){if(e.status===416)return out;throw e});
+  }
+  return step();
+}
+
+/* ---- session ---- */
 function boot(){
-  try{var id=sessionStorage.getItem('ph_user');if(id)cu=db.users.find(function(u){return u.id===+id})||null}catch(e){}
-  if(db.users.length&&!cu)showLogin();else enter();
+  var s0=null;try{s0=JSON.parse(localStorage.getItem('ph_sess'))}catch(e){}
+  if(!s0||!s0.r){showLogin();return}
+  rtok=s0.r;toast('جاري تسجيل الدخول...');
+  refreshTok().then(function(){return startSession(s0.u)}).catch(function(){showLogin()});
+}
+function showLogin(){
+  $('#c').innerHTML='';
+  $('#lgn').textContent=db.set.name;
+  $('#lgp').value='';$('#lg').classList.add('show');$('#lgu').focus();
+}
+function doLogin(){
+  var em=$('#lgu').value.trim(),pw=$('#lgp').value;
+  if(!em||!pw)return toast('أدخل البريد وكلمة المرور');
+  authPost('/auth/v1/token?grant_type=password',{email:em,password:pw}).then(function(x){
+    if(!x.ok){$('#lgp').value='';return toast('البريد أو كلمة المرور غير صحيحة')}
+    setSess(x.d);toast('جاري تحميل البيانات...');
+    return startSession(x.d.user.id,em);
+  }).catch(function(){toast('تعذر الاتصال بالخادم')});
+}
+function startSession(uid,email){
+  return api('/rest/v1/profiles?user_id=eq.'+uid+'&select=name,role').then(function(p){
+    if(p&&p[0])return p[0];
+    return api('/rest/v1/profiles?select=user_id&limit=1').then(function(any){
+      if(any&&any.length)throw 'noprofile';
+      var nm=(email||'manager').split('@')[0];
+      return api('/rest/v1/profiles',{m:'POST',h:{Prefer:'return=minimal'},b:{user_id:uid,name:nm,role:'m'}}).then(function(){return {name:nm,role:'m'}});
+    });
+  }).then(function(p){
+    cu={id:uid,name:p.name,r:p.role};
+    return loadAll();
+  }).then(function(){
+    enter();startTimer();sync();
+  }).catch(function(e){
+    toast(e==='noprofile'?'حسابك غير مرتبط بصلاحية. اطلب من المدير إضافتك.':'تعذر تحميل البيانات: '+String(e&&e.message||e).slice(0,90),6000);
+    logout(true);
+  });
+}
+function logout(skip){
+  var done=function(){cu=null;tok=null;rtok=null;clearInterval(syncT);try{localStorage.removeItem('ph_sess')}catch(e){}showLogin()};
+  if(skip||!cu)return done();
+  push().then(done,done);
 }
 function enter(){
   $('#lg').classList.remove('show');
@@ -499,65 +579,189 @@ function enter(){
   nav(can('dash')?'dash':'pos');
 }
 function userBox(){
-  $('#ub').innerHTML=cu?'<div class="av">'+esc(cu.name.charAt(0))+'</div><div>'+esc(cu.name)+'<small>'+ROLES[cu.r].n+'</small></div><button onclick="logout()">خروج</button>':'<div class="av">م</div><div>وضع مفتوح<small>بدون تسجيل دخول</small></div>';
+  $('#ub').innerHTML='<div class="av">'+esc(cu.name.charAt(0))+'</div><div>'+esc(cu.name)+'<small>'+ROLES[cu.r].n+'</small></div><button onclick="logout()">خروج</button>';
 }
-function showLogin(){
-  $('#c').innerHTML='';
-  $('#lgn').textContent=db.set.name;
-  $('#lgu').innerHTML=db.users.map(function(u){return '<option value="'+u.id+'">'+esc(u.name)+' ('+ROLES[u.r].n+')</option>'}).join('');
-  $('#lgp').value='';$('#lg').classList.add('show');$('#lgp').focus();
-}
-function doLogin(){
-  var u=db.users.find(function(x){return x.id===+$('#lgu').value});
-  if(!u)return;
-  sha($('#lgp').value).then(function(h){
-    if(h!==u.h){$('#lgp').value='';return toast('الرمز السري غير صحيح')}
-    cu=u;try{sessionStorage.setItem('ph_user',u.id)}catch(e){}
-    cart=[];enter();
+
+/* ---- load, push, pull ---- */
+function loadAll(){
+  var d90=new Date(Date.now()-90*864e5).toISOString(),t0=new Date(Date.now()-60000).toISOString();
+  return Promise.all([
+    getAll('/rest/v1/products?select=id,data,rev&order=id.asc'),
+    getAll('/rest/v1/sales?select=id,data&order=created_at.asc&created_at=gte.'+d90),
+    getAll('/rest/v1/purchases?select=id,data&order=created_at.asc&created_at=gte.'+d90),
+    getAll('/rest/v1/returns?select=id,data&order=created_at.asc&created_at=gte.'+d90),
+    api('/rest/v1/settings?select=data&id=eq.1')
+  ]).then(function(r){
+    var empty=!r[0].length&&!r[1].length&&!r[2].length;
+    snap={products:{},sales:{},purchases:{},returns:{},set:''};revs={};
+    if(!empty){
+      db.products=r[0].map(function(x){snap.products[x.id]=JSON.stringify(x.data);revs[x.id]=x.rev;return x.data});
+      ['sales','purchases','returns'].forEach(function(t,i){
+        db[t]=r[i+1].map(function(x){snap[t][x.id]=JSON.stringify(x.data);return x.data});
+      });
+    }
+    if(r[4]&&r[4][0]){db.set=Object.assign({name:'PHARMARON',addr:'',phone:'',low:5,soon:90},r[4][0].data);snap.set=JSON.stringify(db.set)}
+    lastPull=t0;
+    try{localStorage.setItem('pharmaron',JSON.stringify(db))}catch(e){}
   });
 }
-function logout(){cu=null;try{sessionStorage.removeItem('ph_user')}catch(e){}showLogin()}
+function schedPush(){if(!cu)return;clearTimeout(pt);pt=setTimeout(sync,400)}
+function startTimer(){
+  clearInterval(syncT);syncT=setInterval(sync,8000);
+  if(!window.phVis){window.phVis=1;document.addEventListener('visibilitychange',function(){if(!document.hidden&&cu)sync()})}
+}
+function sync(){return push().then(pull).catch(function(){})}
+function bulk(t,rows,mode){
+  var jobs=[];
+  for(var i=0;i<rows.length;i+=200){
+    (function(ch){
+      jobs.push(api('/rest/v1/'+t+'?on_conflict=id',{m:'POST',h:{Prefer:'resolution='+mode+',return=minimal'},b:ch.map(function(x){return {id:x.o.id,data:x.o}})}).then(function(){
+        ch.forEach(function(x){if(t==='products'){revs[x.o.id]=0;snap.products[x.o.id]=x.k}else snap[t][x.o.id]=x.k});
+      }));
+    })(rows.slice(i,i+200));
+  }
+  return Promise.all(jobs);
+}
+function idx(a){var o={};(a||[]).forEach(function(x){o[x.id]=x});return o}
+function merge3(b,m,t){
+  var res=JSON.parse(JSON.stringify(t));
+  Object.keys(m).forEach(function(k){
+    if(k==='batches'||k==='qty')return;
+    if(JSON.stringify(m[k])!==JSON.stringify(b[k]))res[k]=m[k];
+  });
+  res.qty=(t.qty||0)+((m.qty||0)-(b.qty||0));
+  var bb=idx(b.batches),mb=idx(m.batches),tb=idx(t.batches),out=[];
+  Object.keys(mb).concat(Object.keys(tb).filter(function(i){return !mb[i]})).forEach(function(i){
+    var x=mb[i],y=tb[i],z=bb[i];
+    if(x&&y)out.push(Object.assign({},y,{qtyMinor:Math.max(0,y.qtyMinor+(x.qtyMinor-(z?z.qtyMinor:0)))}));
+    else if(x&&!y){if(!z)out.push(x)}
+    else if(y&&!z)out.push(y);
+  });
+  if(out.length||t.batches||m.batches)res.batches=out;
+  return res;
+}
+function casP(o,n){
+  var k=JSON.stringify(o),rev=revs[o.id];
+  return api('/rest/v1/products?id=eq.'+o.id+'&rev=eq.'+rev,{m:'PATCH',h:{Prefer:'return=representation'},b:{data:o,rev:rev+1,updated_at:new Date().toISOString()}}).then(function(rows){
+    if(rows&&rows.length){snap.products[o.id]=k;revs[o.id]=rev+1;return}
+    if(n>4)throw new Error('conflict');
+    return api('/rest/v1/products?id=eq.'+o.id+'&select=data,rev').then(function(cur){
+      if(!cur||!cur.length){delete revs[o.id];delete snap.products[o.id];return}
+      var res=merge3(JSON.parse(snap.products[o.id]||'{}'),o,cur[0].data);
+      Object.keys(o).forEach(function(x){delete o[x]});Object.assign(o,res);
+      snap.products[o.id]=JSON.stringify(cur[0].data);revs[o.id]=cur[0].rev;
+      return casP(o,n+1);
+    });
+  });
+}
+function push(){
+  if(pushing||!cu)return Promise.resolve();
+  pushing=true;pushN++;
+  var jobs=[],err=null;
+  [['sales','merge-duplicates'],['purchases','ignore-duplicates'],['returns','ignore-duplicates']].forEach(function(tm){
+    var rows=[];
+    db[tm[0]].forEach(function(o){var k=JSON.stringify(o);if(snap[tm[0]][o.id]!==k)rows.push({o:o,k:k})});
+    if(rows.length)jobs.push(bulk(tm[0],rows,tm[1]));
+  });
+  var np=[];
+  db.products.forEach(function(o){
+    var k=JSON.stringify(o);
+    if(revs[o.id]===undefined)np.push({o:o,k:k});
+    else if(snap.products[o.id]!==k)jobs.push(casP(o,0));
+  });
+  if(np.length)jobs.push(bulk('products',np,'ignore-duplicates'));
+  Object.keys(snap.products).forEach(function(id){
+    if(!db.products.some(function(p){return String(p.id)===id}))
+      jobs.push(api('/rest/v1/products?id=eq.'+id,{m:'DELETE'}).then(function(){delete snap.products[id];delete revs[id]}));
+  });
+  if(cu.r==='m'&&JSON.stringify(db.set)!==snap.set){
+    var sk=JSON.stringify(db.set);
+    jobs.push(api('/rest/v1/settings?on_conflict=id',{m:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},b:{id:1,data:db.set}}).then(function(){snap.set=sk}));
+  }
+  jobs=jobs.map(function(j){return j.catch(function(e){err=e})});
+  return Promise.all(jobs).then(function(){
+    pushing=false;
+    if(err)setSt(false,'تعذرت المزامنة');
+    else if(jobs.length)setSt(true);
+  });
+}
+function pull(){
+  if(pulling||pushing||!cu)return Promise.resolve();
+  pulling=true;
+  var n0=pushN,t0=new Date(Date.now()-60000).toISOString(),since=lastPull||t0,ch=false;
+  return Promise.all([
+    api('/rest/v1/products?select=id,data,rev&updated_at=gt.'+since),
+    api('/rest/v1/products?select=id'),
+    api('/rest/v1/sales?select=id,data&created_at=gt.'+since),
+    api('/rest/v1/purchases?select=id,data&created_at=gt.'+since),
+    api('/rest/v1/returns?select=id,data&created_at=gt.'+since),
+    api('/rest/v1/settings?select=data&id=eq.1')
+  ]).then(function(r){
+    (r[0]||[]).forEach(function(x){
+      var l=db.products.find(function(p){return p.id===x.id});
+      if(l&&JSON.stringify(l)!==snap.products[x.id])return;
+      var k=JSON.stringify(x.data);
+      if(l){
+        if(snap.products[x.id]!==k){Object.keys(l).forEach(function(z){delete l[z]});Object.assign(l,x.data);ch=true}
+      }else{db.products.push(x.data);ch=true}
+      snap.products[x.id]=k;revs[x.id]=x.rev;
+    });
+    if(!pushing&&pushN===n0){
+      var ids={};(r[1]||[]).forEach(function(x){ids[x.id]=1});
+      var before=db.products.length;
+      db.products=db.products.filter(function(p){return revs[p.id]===undefined||ids[p.id]});
+      if(db.products.length!==before)ch=true;
+      Object.keys(revs).forEach(function(k){if(!ids[k]){delete revs[k];delete snap.products[k]}});
+    }
+    ['sales','purchases','returns'].forEach(function(t,i){
+      (r[i+2]||[]).forEach(function(x){
+        if(db[t].some(function(o){return o.id===x.id}))return;
+        db[t].push(x.data);snap[t][x.id]=JSON.stringify(x.data);ch=true;
+      });
+    });
+    if(r[5]&&r[5][0]){
+      var d2=Object.assign({name:'PHARMARON',addr:'',phone:'',low:5,soon:90},r[5][0].data),k2=JSON.stringify(d2);
+      if(JSON.stringify(db.set)===snap.set&&k2!==snap.set){db.set=d2;snap.set=k2;ch=true}
+    }
+    lastPull=t0;setSt(true);
+    if(ch){try{localStorage.setItem('pharmaron',JSON.stringify(db))}catch(e){}refresh()}
+  }).catch(function(){setSt(false,'غير متصل')}).then(function(){pulling=false});
+}
+function refresh(){
+  if(curV==='dash')dash();
+  else if(curV==='stock'){if(sq2==='')stock();else stList()}
+  else if(curV==='prods'&&$('#pl'))listP();
+}
+
+/* ---- users (cloud profiles) ---- */
 function users(){
-  var rows=db.users.map(function(u){
-    return '<tr><td>'+esc(u.name)+'</td><td>'+ROLES[u.r].n+'</td><td><button class="btn sm gray" onclick="uPin('+u.id+')">تغيير الرمز</button> <button class="btn sm red" onclick="uDel('+u.id+')">حذف</button></td></tr>';
-  }).join('');
-  $('#c').innerHTML=(db.users.length?'':'<div class="card" style="margin-bottom:15px;border-color:var(--teal)">النظام حالياً مفتوح لأي شخص. أضف مديراً أولاً لتفعيل تسجيل الدخول.</div>')+
-   '<div class="card" style="margin-bottom:15px"><h3>إضافة مستخدم</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end"><div><label>الاسم</label><input id="un"></div><div><label>الصلاحية</label><select id="ur"><option value="m">مدير (كل الصلاحيات)</option><option value="p">صيدلي</option><option value="c">كاشير (البيع والمرتجعات)</option></select></div><div><label>الرمز السري (4 أحرف أو أكثر)</label><input id="up" type="password" autocomplete="new-password"></div><button class="btn" onclick="uAdd()">إضافة</button></div></div>'+
-   '<div class="card"><h3>المستخدمون</h3>'+(rows?'<div class="tw"><table><tr><th>الاسم</th><th>الصلاحية</th><th></th></tr>'+rows+'</table></div>':'<div class="empty">لا يوجد مستخدمون بعد.</div>')+'</div>';
+  api('/rest/v1/profiles?select=user_id,name,role&order=name.asc').then(function(list){
+    var rows=(list||[]).map(function(u){
+      return '<tr><td>'+esc(u.name)+'</td><td>'+(ROLES[u.role]?ROLES[u.role].n:u.role)+'</td><td>'+(u.user_id===cu.id?'<small style="color:var(--muted)">حسابك</small>':'<button class="btn sm red" onclick="uDel(\''+u.user_id+'\')">إزالة</button>')+'</td></tr>';
+    }).join('');
+    $('#c').innerHTML='<div class="card" style="margin-bottom:15px"><h3>إضافة مستخدم</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end"><div><label>الاسم</label><input id="un"></div><div><label>البريد الإلكتروني</label><input id="ue" type="email" dir="ltr"></div><div><label>كلمة المرور (6 أحرف أو أكثر)</label><input id="up" type="password" dir="ltr" autocomplete="new-password"></div><div><label>الصلاحية</label><select id="ur"><option value="c">كاشير (البيع والمرتجعات)</option><option value="p">صيدلي</option><option value="m">مدير (كل الصلاحيات)</option></select></div><button class="btn" onclick="uAdd()">إضافة</button></div></div>'+
+     '<div class="card"><h3>المستخدمون</h3><div class="tw"><table><tr><th>الاسم</th><th>الصلاحية</th><th></th></tr>'+rows+'</table></div></div>';
+  }).catch(function(){toast('تعذر تحميل المستخدمين')});
 }
 function uAdd(){
-  var n=$('#un').value.trim(),role=$('#ur').value,pin=$('#up').value;
-  if(!n)return toast('أدخل الاسم');
-  if(pin.length<4)return toast('الرمز السري 4 أحرف على الأقل');
-  if(db.users.some(function(u){return u.name===n}))return toast('هذا الاسم مستخدم مسبقاً');
-  if(!db.users.length&&role!=='m')return toast('أول مستخدم يجب أن يكون مديراً');
-  sha(pin).then(function(h){
-    var u={id:Date.now(),name:n,r:role,h:h},first=!db.users.length;
-    db.users.push(u);save();
-    if(first){cu=u;try{sessionStorage.setItem('ph_user',u.id)}catch(e){}enter();nav('users')}
-    else users();
-    toast('تمت إضافة المستخدم');
-  });
-}
-function uPin(id){
-  var u=db.users.find(function(x){return x.id===id}),v=prompt('الرمز السري الجديد لـ '+u.name+' (4 أحرف على الأقل)');
-  if(v===null)return;
-  if(v.length<4)return toast('الرمز السري 4 أحرف على الأقل');
-  sha(v).then(function(h){u.h=h;save();toast('تم تغيير الرمز السري')});
+  var n=$('#un').value.trim(),em=$('#ue').value.trim(),pw=$('#up').value,role=$('#ur').value;
+  if(!n||!em)return toast('أدخل الاسم والبريد');
+  if(pw.length<6)return toast('كلمة المرور 6 أحرف على الأقل');
+  authPost('/auth/v1/signup',{email:em,password:pw}).then(function(x){
+    var id=x.d&&((x.d.user&&x.d.user.id)||x.d.id);
+    if(!x.ok||!id)throw new Error(x.d&&(x.d.msg||x.d.error_description)||'فشل إنشاء الحساب');
+    return api('/rest/v1/profiles',{m:'POST',h:{Prefer:'return=minimal'},b:{user_id:id,name:n,role:role}});
+  }).then(function(){users();toast('تمت إضافة المستخدم')}).catch(function(e){toast(String(e.message||e).slice(0,100),5000)});
 }
 function uDel(id){
-  var u=db.users.find(function(x){return x.id===id});
-  if(cu&&cu.id===id)return toast('لا يمكنك حذف حسابك الحالي');
-  if(u.r==='m'&&db.users.filter(function(x){return x.r==='m'}).length===1)return toast('لا يمكن حذف المدير الوحيد');
-  if(!confirm('حذف المستخدم '+u.name+'؟'))return;
-  db.users=db.users.filter(function(x){return x!==u});save();users();
+  if(!confirm('إزالة صلاحيات هذا المستخدم؟ لن يتمكن من استخدام النظام.'))return;
+  api('/rest/v1/profiles?user_id=eq.'+id,{m:'DELETE'}).then(function(){users();toast('تمت إزالة المستخدم')}).catch(function(){toast('تعذرت الإزالة')});
 }
 function settings(){
   var z=db.set;
   $('#c').innerHTML='<div class="card" style="margin-bottom:15px"><h3>بيانات الصيدلية</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px"><div><label>اسم الصيدلية (يظهر على الوصل)</label><input id="sn" value="'+esc(z.name)+'"></div><div><label>العنوان</label><input id="sa" value="'+esc(z.addr)+'"></div><div><label>الهاتف</label><input id="sp" value="'+esc(z.phone)+'"></div></div>'+
    '<h3 style="margin-top:22px">حدود التنبيه</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px"><div><label>نواقص المخزون: عند وصول الكمية إلى (وحدة صغرى)</label><input id="slow" type="number" min="0" value="'+z.low+'"></div><div><label>قرب الانتهاء: قبل كم يوماً</label><input id="ssoon" type="number" min="1" value="'+z.soon+'"></div></div><button class="btn" style="margin-top:16px" onclick="setSave()">حفظ الإعدادات</button></div>'+
-   '<div class="card" style="margin-bottom:15px"><h3>النسخ الاحتياطي</h3><p style="font-size:12px;color:var(--muted);margin-bottom:12px">بياناتك محفوظة في هذا المتصفح فقط. خذ نسخة احتياطية بانتظام، لأن مسح بيانات المتصفح أو تغيير الجهاز يحذفها.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" onclick="exportData()">تحميل نسخة احتياطية</button><label class="btn gray" style="margin:0;cursor:pointer;display:inline-block;font-size:14px;color:var(--text)">استعادة من ملف<input type="file" accept=".json,application/json" style="display:none" onchange="importData(this)"></label></div></div>'+
-   '<div class="card"><h3>منطقة الخطر</h3><button class="btn red" onclick="resetAll()">حذف جميع البيانات</button></div>';
+   '<div class="card"><h3>النسخ الاحتياطي</h3><p style="font-size:12px;color:var(--muted);margin-bottom:12px">بياناتك محفوظة في السحابة وتظهر على كل الأجهزة. يمكنك مع ذلك تحميل نسخة احتياطية منها في ملف.</p><button class="btn" onclick="exportData()">تحميل نسخة احتياطية</button></div>';
 }
 function setSave(){
   var low=Number($('#slow').value),soon=Number($('#ssoon').value);
@@ -598,7 +802,7 @@ function rcHtml(x){
   var rows=x.lines.map(function(l){
     return '<tr><td>'+esc(l.name)+'<br><small>'+l.q+' '+esc(l.un||'')+' × '+fmt(l.price)+'</small></td><td>'+fmt(l.q*l.price)+'</td></tr>';
   }).join('');
-  var h='<div style="text-align:center"><b style="font-size:17px">'+esc(db.set.name)+'</b><br>'+(db.set.addr?esc(db.set.addr)+'<br>':'')+(db.set.phone?esc(db.set.phone)+'<br>':'')+d.toLocaleDateString('ar-IQ-u-nu-latn')+' '+d.toLocaleTimeString('ar-IQ-u-nu-latn',{hour:'2-digit',minute:'2-digit'})+'<br>فاتورة رقم #'+x.id+(x.by?'<br>الكاشير: '+esc(x.by):'')+'</div><table style="margin-top:8px">'+rows+'</table>';
+  var h='<div style="text-align:center"><b style="font-size:17px">'+esc(db.set.name)+'</b><br>'+(db.set.addr?esc(db.set.addr)+'<br>':'')+(db.set.phone?esc(db.set.phone)+'<br>':'')+d.toLocaleDateString('ar-IQ-u-nu-latn')+' '+d.toLocaleTimeString('ar-IQ-u-nu-latn',{hour:'2-digit',minute:'2-digit'})+'<br>فاتورة رقم #'+(x.no||x.id)+(x.by?'<br>الكاشير: '+esc(x.by):'')+'</div><table style="margin-top:8px">'+rows+'</table>';
   if(x.discount>0)h+='<div class="sr"><span>المجموع</span><span>'+fmt(gross)+'</span></div><div class="sr"><span>الخصم</span><span>'+fmt(x.discount)+'</span></div>';
   h+='<div class="sr"><b>الإجمالي</b><b>'+fmt(x.total)+'</b></div>';
   if(x.paid>0)h+='<div class="sr"><span>المدفوع</span><span>'+fmt(x.paid)+'</span></div><div class="sr"><span>الباقي</span><span>'+fmt(x.paid-x.total)+'</span></div>';
@@ -636,27 +840,37 @@ function heldR(){
 function ret(){
   var x=rId&&db.sales.find(function(s){return s.id===rId}),det='';
   if(x){
-    if(!x.lines)det='<div class="card" style="margin-bottom:15px"><h3>فاتورة #'+x.id+'</h3><div class="empty">هذه الفاتورة قديمة ولا تحتوي تفاصيل الأصناف، فلا يمكن إرجاعها.</div></div>';
+    if(!x.lines)det='<div class="card" style="margin-bottom:15px"><h3>فاتورة #'+(x.no||x.id)+'</h3><div class="empty">هذه الفاتورة قديمة ولا تحتوي تفاصيل الأصناف، فلا يمكن إرجاعها.</div></div>';
     else{
       var rows=x.lines.map(function(l,i){
         var left=l.q-(l.r||0);
         return '<tr><td>'+esc(l.name)+'</td><td>'+esc(l.un||'')+'</td><td>'+l.q+'</td><td>'+(l.r||0)+'</td><td>'+fmt(l.price)+'</td><td><input class="qn" id="rq'+i+'" type="number" min="0" max="'+left+'" value="0"'+(left?'':' disabled')+'></td></tr>';
       }).join('');
-      det='<div class="card" style="margin-bottom:15px"><h3>إرجاع من فاتورة #'+x.id+' · '+fmt(x.total)+'</h3><div class="tw"><table><tr><th>الدواء</th><th>الوحدة</th><th>المباع</th><th>المرتجع سابقاً</th><th>السعر</th><th>كمية الإرجاع</th></tr>'+rows+'</table></div><button class="btn" style="margin-top:14px" onclick="doReturn()">تأكيد الإرجاع</button></div>';
+      det='<div class="card" style="margin-bottom:15px"><h3>إرجاع من فاتورة #'+(x.no||x.id)+' · '+fmt(x.total)+'</h3><div class="tw"><table><tr><th>الدواء</th><th>الوحدة</th><th>المباع</th><th>المرتجع سابقاً</th><th>السعر</th><th>كمية الإرجاع</th></tr>'+rows+'</table></div><button class="btn" style="margin-top:14px" onclick="doReturn()">تأكيد الإرجاع</button></div>';
     }
   }
   var list=db.sales.slice(-10).reverse().map(function(v){
     var d=new Date(v.t);
-    return '<tr><td>#'+v.id+'</td><td>'+d.toLocaleDateString('ar-IQ-u-nu-latn')+' '+d.toLocaleTimeString('ar-IQ-u-nu-latn',{hour:'2-digit',minute:'2-digit'})+'</td><td>'+v.n+' صنف</td><td>'+fmt(v.total)+'</td><td><button class="btn sm" onclick="rOpen('+v.id+')">اختيار</button> <button class="btn sm gray" onclick="printSale('+v.id+')">🖨 طباعة</button></td></tr>';
+    return '<tr><td>#'+(v.no||v.id)+'</td><td>'+d.toLocaleDateString('ar-IQ-u-nu-latn')+' '+d.toLocaleTimeString('ar-IQ-u-nu-latn',{hour:'2-digit',minute:'2-digit'})+'</td><td>'+v.n+' صنف</td><td>'+fmt(v.total)+'</td><td><button class="btn sm" onclick="rOpen('+v.id+')">اختيار</button> <button class="btn sm gray" onclick="printSale('+v.id+')">🖨 طباعة</button></td></tr>';
   }).join('');
   $('#c').innerHTML='<div class="card" style="margin-bottom:15px"><h3>البحث عن فاتورة</h3><div style="display:flex;gap:8px;max-width:420px"><input id="rsn" type="number" min="1" placeholder="رقم الفاتورة" onkeydown="if(event.key===\'Enter\')rFind()"><button class="btn" onclick="rFind()">فتح</button></div></div>'+det+
    '<div class="card"><h3>آخر الفواتير</h3>'+(list?'<div class="tw"><table><tr><th>الفاتورة</th><th>الوقت</th><th>الأصناف</th><th>الإجمالي</th><th></th></tr>'+list+'</table></div>':'<div class="empty">لا توجد فواتير بعد.</div>')+'</div>';
 }
 function rOpen(id){
   if(!db.sales.some(function(v){return v.id===id}))return toast('لا توجد فاتورة بهذا الرقم');
-  rId=id;ret();
+  api('/rest/v1/sales?id=eq.'+id+'&select=data').then(function(rows){
+    if(rows&&rows[0]){
+      var i=db.sales.findIndex(function(v){return v.id===id}),d=rows[0].data;
+      if(JSON.stringify(db.sales[i])===snap.sales[id]){db.sales[i]=d;snap.sales[id]=JSON.stringify(d)}
+    }
+    rId=id;ret();
+  }).catch(function(){rId=id;ret()});
 }
-function rFind(){rOpen(Number($('#rsn').value))}
+function rFind(){
+  var n=Number($('#rsn').value),x=db.sales.find(function(v){return (v.no||v.id)===n});
+  if(!x)return toast('لا توجد فاتورة بهذا الرقم');
+  rOpen(x.id);
+}
 function doReturn(){
   var x=db.sales.find(function(v){return v.id===rId});
   if(!x||!x.lines)return;
@@ -688,7 +902,7 @@ function doReturn(){
     refund+=g;rp+=g-l.cost*minor;
     l.r=(l.r||0)+v;
   });
-  db.returns.push({id:db.returns.length+1,t:Date.now(),saleId:x.id,total:refund,profit:rp});
+  db.returns.push({id:Date.now(),no:nextNo(db.returns),t:Date.now(),saleId:x.id,total:refund,profit:rp});
   save();ret();toast('تم الإرجاع · المبلغ المسترد '+fmt(refund),4000);
 }
 var disc=0,paid=0;
@@ -799,7 +1013,7 @@ function pay(){
     p.qty-=need;
     lines.push({id:p.id,name:p.name,u:c.u,un:c.u==='M'?p.majorUnit:p.minorUnit,q:c.q,price:uPrice(c,p),m:m,cost:p.cost,ded:ded,r:0});
   });
-  var sale={id:db.sales.length+1,t:Date.now(),total:net,discount:r[1],paid:paid,profit:net-cost,n:cart.length,by:cu?cu.name:'',lines:lines};
+  var sale={id:Date.now(),no:nextNo(db.sales),t:Date.now(),total:net,discount:r[1],paid:paid,profit:net-cost,n:cart.length,by:cu?cu.name:'',lines:lines};
   db.sales.push(sale);save();
   cart=[];disc=0;paid=0;cartR();toast('تم البيع بنجاح · '+fmt(net));
   if(autoPrint)printSale(sale);
