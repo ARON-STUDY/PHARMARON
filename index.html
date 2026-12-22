@@ -112,7 +112,7 @@ var $=function(s){return document.querySelector(s)};
 var T={dash:'لوحة التحكم',pos:'الكاشير',prods:'المنتجات',buy:'المشتريات',stock:'المخزون',ret:'المرتجعات',users:'المستخدمون',set:'الإعدادات'};
 var db={products:[],sales:[]},cart=[],qs='';
 try{var s=JSON.parse(localStorage.getItem('pharmaron'));if(s&&s.products)db=s}catch(e){}
-function normalize(){db.purchases=db.purchases||[];db.returns=db.returns||[];db.held=db.held||[];db.users=db.users||[];db.set=Object.assign({name:'PHARMARON',addr:'',phone:'',low:5,soon:90,margin:20},db.set||{})}
+function normalize(){db.purchases=db.purchases||[];db.returns=db.returns||[];db.held=db.held||[];db.users=db.users||[];db.set=Object.assign({name:'PHARMARON',addr:'',phone:'',low:5,soon:90,margin:30},db.set||{})}
 normalize();
 function save(){try{localStorage.setItem('pharmaron',JSON.stringify(db))}catch(e){}schedPush()}
 function fmt(n){return '\u2066'+Number(n).toLocaleString('en-US')+' IQD\u2069'}
@@ -160,12 +160,12 @@ function prods(){
         <div><label>الشكل الدوائي</label>${sel('form',FORMS)}</div>
         <div><label>الوحدة الكبرى</label>${sel('major',MAJORS)}</div>
         <div><label>الوحدة الصغرى</label>${sel('minor',MINORS)}</div>
-        <div><label>عدد الوحدات الصغرى داخل الكبرى</label><input id="units" type="number" min="1" placeholder="مثلاً: 10"></div>
+        <div><label>عدد الوحدات الصغرى داخل الكبرى</label><input id="units" type="number" min="1" placeholder="مثلاً: 10" oninput="calcPrices()"></div>
       </div>
 
       <h3 style="margin-top:22px">الأسعار</h3>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">
-        <div><label>سعر شراء الوحدة الكبرى</label><input id="buyPrice" type="number" min="0"></div>
+        <div><label>سعر شراء الوحدة الكبرى</label><input id="buyPrice" type="number" min="0" oninput="calcPrices()"></div><div><label>هامش الربح % (يحسب أسعار البيع تلقائياً)</label><input id="mar" type="number" min="0" value="${db.set.margin}" oninput="calcPrices()"></div>
         <div><label>سعر بيع الوحدة الكبرى</label><input id="majorPrice" type="number" min="0"></div>
         <div><label>سعر بيع الوحدة الصغرى</label><input id="minorPrice" type="number" min="0"></div>
       </div>
@@ -603,7 +603,7 @@ function loadAll(){
         db[t]=r[i+1].map(function(x){snap[t][x.id]=JSON.stringify(x.data);return x.data});
       });
     }
-    if(r[4]&&r[4][0]){db.set=Object.assign({name:'PHARMARON',addr:'',phone:'',low:5,soon:90,margin:20},r[4][0].data);snap.set=JSON.stringify(db.set)}
+    if(r[4]&&r[4][0]){db.set=Object.assign({name:'PHARMARON',addr:'',phone:'',low:5,soon:90,margin:30},r[4][0].data);snap.set=JSON.stringify(db.set)}
     lastPull=t0;
     try{localStorage.setItem('pharmaron',JSON.stringify(db))}catch(e){}
   });
@@ -723,7 +723,7 @@ function pull(){
       });
     });
     if(r[5]&&r[5][0]){
-      var d2=Object.assign({name:'PHARMARON',addr:'',phone:'',low:5,soon:90,margin:20},r[5][0].data),k2=JSON.stringify(d2);
+      var d2=Object.assign({name:'PHARMARON',addr:'',phone:'',low:5,soon:90,margin:30},r[5][0].data),k2=JSON.stringify(d2);
       if(JSON.stringify(db.set)===snap.set&&k2!==snap.set){db.set=d2;snap.set=k2;ch=true}
     }
     lastPull=t0;setSt(true);
@@ -770,6 +770,14 @@ function settings(){
 var catRes=[],catT=null,catSeq=0;
 var CATSEL='select=id,name,barcode,maker,sci,form,units,major,minor,buy';
 function cl250(x){return Math.ceil(x/250)*250}
+function calcPrices(){
+  var g=function(id){var e=$('#'+id);return e?Number(e.value)||0:0};
+  var buy=g('buyPrice'),u=g('units')||1,m=g('mar')/100;
+  if(!(buy>0))return;
+  var mj=cl250(buy*(1+m));
+  $('#majorPrice').value=mj;
+  $('#minorPrice').value=cl250(mj/u);
+}
 function catQ(v){
   clearTimeout(catT);
   v=(v||'').trim();
@@ -794,7 +802,7 @@ function catPick(i){
   function put(id,v){var e=$('#'+id);if(e)e.value=v==null?'':v}
   put('n',c.name);put('bc',c.barcode);put('form',c.form);put('major',c.major);put('minor',c.minor);put('units',c.units||1);
   put('buyPrice',c.buy);
-  if(c.buy){var m=(db.set.margin||0)/100,mj=cl250(c.buy*(1+m));put('majorPrice',mj);put('minorPrice',cl250(mj/(c.units||1)))}
+  if(c.buy){calcPrices()}
   var b=$('#crs');if(b)b.innerHTML='';
   if(c.barcode&&db.products.some(function(p){return p.barcode===c.barcode}))toast('هذا الدواء مضاف مسبقاً إلى المنتجات',3500);
   var nx=$(c.buy?'#batchNo':'#buyPrice');if(nx)nx.focus();
