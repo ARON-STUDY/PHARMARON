@@ -71,6 +71,7 @@ label{font-size:11px;color:var(--muted);display:block;margin-bottom:4px}
 .sbot{margin-top:auto;border-top:1px solid rgba(255,255,255,.1);padding-top:14px;display:flex;align-items:center;gap:10px;font-size:13px}.sbot .av{width:36px;height:36px;border-radius:11px;background:#24516b;display:grid;place-items:center;font-weight:700;flex:none}.sbot small{display:block;font-size:10px;color:#aab9c8}.sbot button{margin-right:auto;background:rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:6px 10px;font-size:12px}
 @media(max-width:760px){#sy{display:block;margin-right:auto}}
 .tg{width:39px;height:39px;border-radius:10px;background:var(--in);color:var(--head);font-size:18px;flex:none;border:1px solid var(--bd)}
+#bn{display:none;background:#fff1de;color:#7a4f10;padding:10px 28px;font-size:13px;border-bottom:1px solid #f0d9b5}#bn.show{display:block}#bn a{color:#7a4f10;font-weight:700}
 </style>
 <script>try{var t=localStorage.getItem('ph_theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 </head>
@@ -90,6 +91,7 @@ label{font-size:11px;color:var(--muted);display:block;margin-bottom:4px}
   <div class="mt">إدارة النظام</div>
   <nav class="menu">
     <button class="mi" data-v="users" onclick="nav('users')">♙ المستخدمون</button>
+    <button class="mi" data-v="pharm" onclick="nav('pharm')">🏢 الصيدليات</button>
     <button class="mi" data-v="set" onclick="nav('set')">⚙ الإعدادات</button>
   </nav>
   <div class="sbot" id="ub"></div>
@@ -103,14 +105,16 @@ label{font-size:11px;color:var(--muted);display:block;margin-bottom:4px}
     <div class="dt" id="sy" style="margin-right:0"></div>
     <button class="tg" id="tg" onclick="toggleTheme()" title="الوضع الليلي / النهاري"></button>
   </header>
+  <div id="bn"></div>
   <section class="content" id="c"></section>
 </main>
 <div class="toast" id="ts"></div>
 <div id="rc"></div>
+<div class="lg" id="ex"><div class="card lgc" style="text-align:center"><div class="bi" style="margin:0 auto 12px;color:#fff">P</div><div id="exc"></div></div></div>
 <div class="lg" id="lg"><div class="card lgc"><div style="text-align:center;margin-bottom:16px"><div class="bi" style="margin:0 auto 10px;color:#fff">P</div><h3 id="lgn" style="margin:0">PHARMARON</h3></div><label>البريد الإلكتروني</label><input id="lgu" type="email" dir="ltr" autocomplete="username"><label style="margin-top:12px">كلمة المرور</label><input id="lgp" type="password" dir="ltr" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"><button class="btn" style="width:100%;margin-top:16px" onclick="doLogin()">دخول</button></div></div>
 <script>
 var $=function(s){return document.querySelector(s)};
-var T={dash:'لوحة التحكم',pos:'الكاشير',prods:'المنتجات',buy:'المشتريات',stock:'المخزون',ret:'المرتجعات',hist:'سجل المبيعات',users:'المستخدمون',set:'الإعدادات'};
+var T={dash:'لوحة التحكم',pos:'الكاشير',prods:'المنتجات',buy:'المشتريات',stock:'المخزون',ret:'المرتجعات',hist:'سجل المبيعات',pharm:'الصيدليات',users:'المستخدمون',set:'الإعدادات'};
 var db={products:[],sales:[]},cart=[],qs='';
 try{var s=JSON.parse(localStorage.getItem('pharmaron'));if(s&&s.products)db=s}catch(e){}
 function normalize(){db.purchases=db.purchases||[];db.returns=db.returns||[];db.held=db.held||[];db.users=db.users||[];db.set=Object.assign({name:'PHARMARON',addr:'',phone:'',low:5,soon:90,margin:30},db.set||{})}
@@ -125,7 +129,7 @@ function nav(v){
   curV=v;
   document.querySelectorAll('.mi').forEach(function(b){b.classList.toggle('active',b.dataset.v===v)});
   $('#pt').textContent=T[v];$('#sb').classList.remove('open');$('#ov').classList.remove('show');
-  var pages={dash:dash,pos:pos,prods:prods,buy:buy,stock:stock,ret:ret,hist:hist,users:users,set:settings};
+  var pages={dash:dash,pos:pos,prods:prods,buy:buy,stock:stock,ret:ret,hist:hist,pharm:pharm,users:users,set:settings};
   if(pages[v])pages[v]();
   else $('#c').innerHTML='<div class="card empty">قسم '+T[v]+' قيد التطوير، وسيُبنى في المرحلة التالية.</div>';
 }
@@ -493,7 +497,7 @@ function warn(p){
 var cu=null,tok=null,rtok=null,texp=0,rp=null,snap={products:{},sales:{},purchases:{},returns:{},set:''},revs={},lastPull='',pushing=false,pulling=false,pushN=0,pt=null,syncT=null,curV='dash';
 var SB={url:'https://wfxtmihsuxambqicytci.supabase.co',key:'sb_publishable_JO-cg2lG_ZzQ4dv-zYAJQA_1Qd7Ovgy'};
 var ROLES={m:{n:'مدير',a:'all'},p:{n:'صيدلي',a:['dash','pos','prods','buy','stock','ret','hist']},c:{n:'كاشير',a:['pos','ret']}};
-function can(v){return !!cu&&(ROLES[cu.r].a==='all'||ROLES[cu.r].a.indexOf(v)>-1)}
+function can(v){if(!cu)return false;if(v==='pharm')return !!cu.super;return ROLES[cu.r].a==='all'||ROLES[cu.r].a.indexOf(v)>-1}
 function nextNo(a){var m=0;a.forEach(function(x){var n=x.no||(x.id<1e9?x.id:0);if(n>m)m=n});return m+1}
 function setSt(ok,m){var e=$('#sy');if(!e)return;e.textContent=ok?'● متصل':'⚠ '+(m||'غير متصل');e.style.color=ok?'#169d78':'#d95c5c'}
 
@@ -557,25 +561,28 @@ function doLogin(){
   }).catch(function(){toast('تعذر الاتصال بالخادم')});
 }
 function startSession(uid,email){
-  return api('/rest/v1/profiles?user_id=eq.'+uid+'&select=name,role').then(function(p){
-    if(p&&p[0])return p[0];
-    return api('/rest/v1/profiles?select=user_id&limit=1').then(function(any){
-      if(any&&any.length)throw 'noprofile';
-      var nm=(email||'manager').split('@')[0];
-      return api('/rest/v1/profiles',{m:'POST',h:{Prefer:'return=minimal'},b:{user_id:uid,name:nm,role:'m'}}).then(function(){return {name:nm,role:'m'}});
-    });
-  }).then(function(p){
-    cu={id:uid,name:p.name,r:p.role};
+  return Promise.all([
+    api('/rest/v1/profiles?user_id=eq.'+uid+'&select=name,role,pharmacy_id'),
+    api('/rest/v1/super_admins?select=user_id&user_id=eq.'+uid)
+  ]).then(function(r){
+    var p=r[0]&&r[0][0],sup=!!(r[1]&&r[1].length);
+    if(!p)throw 'noprofile';
+    cu={id:uid,name:p.name,r:p.role,ph:p.pharmacy_id,super:sup};
+    if(sup)return null;
+    return api('/rest/v1/pharmacies?id=eq.'+p.pharmacy_id+'&select=name,expires_at,active');
+  }).then(function(rows){
+    if(rows&&!applySub(rows[0]))throw 'blocked';
     return loadAll();
   }).then(function(){
     enter();startTimer();sync();
   }).catch(function(e){
+    if(e==='blocked')return;
     toast(e==='noprofile'?'حسابك غير مرتبط بصلاحية. اطلب من المدير إضافتك.':'تعذر تحميل البيانات: '+String(e&&e.message||e).slice(0,90),6000);
     logout(true);
   });
 }
 function logout(skip){
-  var done=function(){cu=null;tok=null;rtok=null;clearInterval(syncT);try{localStorage.removeItem('ph_sess')}catch(e){}showLogin()};
+  var done=function(){cu=null;tok=null;rtok=null;clearInterval(syncT);$('#bn').classList.remove('show');$('#ex').classList.remove('show');lastSub=0;try{localStorage.removeItem('ph_sess')}catch(e){}showLogin()};
   if(skip||!cu)return done();
   push().then(done,done);
 }
@@ -597,8 +604,10 @@ function loadAll(){
     getAll('/rest/v1/sales?select=id,data&order=created_at.asc&created_at=gte.'+d90),
     getAll('/rest/v1/purchases?select=id,data&order=created_at.asc&created_at=gte.'+d90),
     getAll('/rest/v1/returns?select=id,data&order=created_at.asc&created_at=gte.'+d90),
-    api('/rest/v1/settings?select=data&id=eq.1')
+    api('/rest/v1/settings?select=data')
   ]).then(function(r){
+    if(db._ph!==cu.ph){db.products=[];db.sales=[];db.purchases=[];db.returns=[];db.held=[];db.set=Object.assign({name:'PHARMARON',addr:'',phone:'',low:5,soon:90,margin:30},{})}
+    db._ph=cu.ph;
     var empty=!r[0].length&&!r[1].length&&!r[2].length;
     snap={products:{},sales:{},purchases:{},returns:{},set:''};revs={};
     if(!empty){
@@ -617,12 +626,12 @@ function startTimer(){
   clearInterval(syncT);syncT=setInterval(sync,8000);
   if(!window.phVis){window.phVis=1;document.addEventListener('visibilitychange',function(){if(!document.hidden&&cu)sync()})}
 }
-function sync(){dayCheck();return push().then(pull).catch(function(){})}
+function sync(){dayCheck();subCheck();return push().then(pull).catch(function(){})}
 function bulk(t,rows,mode){
   var jobs=[];
   for(var i=0;i<rows.length;i+=200){
     (function(ch){
-      jobs.push(api('/rest/v1/'+t+'?on_conflict=id',{m:'POST',h:{Prefer:'resolution='+mode+',return=minimal'},b:ch.map(function(x){return {id:x.o.id,data:x.o}})}).then(function(){
+      jobs.push(api('/rest/v1/'+t+'?on_conflict=pharmacy_id,id',{m:'POST',h:{Prefer:'resolution='+mode+',return=minimal'},b:ch.map(function(x){return {id:x.o.id,data:x.o}})}).then(function(){
         ch.forEach(function(x){if(t==='products'){revs[x.o.id]=0;snap.products[x.o.id]=x.k}else snap[t][x.o.id]=x.k});
       }));
     })(rows.slice(i,i+200));
@@ -683,7 +692,7 @@ function push(){
   });
   if(cu.r==='m'&&JSON.stringify(db.set)!==snap.set){
     var sk=JSON.stringify(db.set);
-    jobs.push(api('/rest/v1/settings?on_conflict=id',{m:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},b:{id:1,data:db.set}}).then(function(){snap.set=sk}));
+    jobs.push(api('/rest/v1/settings?on_conflict=pharmacy_id',{m:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},b:{data:db.set}}).then(function(){snap.set=sk}));
   }
   jobs=jobs.map(function(j){return j.catch(function(e){err=e})});
   return Promise.all(jobs).then(function(){
@@ -702,7 +711,7 @@ function pull(){
     api('/rest/v1/sales?select=id,data&created_at=gt.'+since),
     api('/rest/v1/purchases?select=id,data&created_at=gt.'+since),
     api('/rest/v1/returns?select=id,data&created_at=gt.'+since),
-    api('/rest/v1/settings?select=data&id=eq.1')
+    api('/rest/v1/settings?select=data')
   ]).then(function(r){
     (r[0]||[]).forEach(function(x){
       var l=db.products.find(function(p){return p.id===x.id});
@@ -713,7 +722,8 @@ function pull(){
       }else{db.products.push(x.data);ch=true}
       snap.products[x.id]=k;revs[x.id]=x.rev;
     });
-    if(!pushing&&pushN===n0){
+    if(!(r[1]&&r[1].length)&&Object.keys(revs).length){lastSub=0;subCheck()}
+    if(!pushing&&pushN===n0&&((r[1]&&r[1].length)||!Object.keys(revs).length)){
       var ids={};(r[1]||[]).forEach(function(x){ids[x.id]=1});
       var before=db.products.length;
       db.products=db.products.filter(function(p){return revs[p.id]===undefined||ids[p.id]});
@@ -742,7 +752,7 @@ function refresh(){
 
 /* ---- users (cloud profiles) ---- */
 function users(){
-  api('/rest/v1/profiles?select=user_id,name,role&order=name.asc').then(function(list){
+  api('/rest/v1/profiles?select=user_id,name,role&pharmacy_id=eq.'+cu.ph+'&order=name.asc').then(function(list){
     var rows=(list||[]).map(function(u){
       return '<tr><td>'+esc(u.name)+'</td><td>'+(ROLES[u.role]?ROLES[u.role].n:u.role)+'</td><td>'+(u.user_id===cu.id?'<small style="color:var(--muted)">حسابك</small>':'<button class="btn sm red" onclick="uDel(\''+u.user_id+'\')">إزالة</button>')+'</td></tr>';
     }).join('');
@@ -768,7 +778,7 @@ function settings(){
   var z=db.set;
   $('#c').innerHTML='<div class="card" style="margin-bottom:15px"><h3>بيانات الصيدلية</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px"><div><label>اسم الصيدلية (يظهر على الوصل)</label><input id="sn" value="'+esc(z.name)+'"></div><div><label>العنوان</label><input id="sa" value="'+esc(z.addr)+'"></div><div><label>الهاتف</label><input id="sp" value="'+esc(z.phone)+'"></div></div>'+
    '<h3 style="margin-top:22px">حدود التنبيه</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px"><div><label>نواقص المخزون: عند وصول الكمية إلى (وحدة صغرى)</label><input id="slow" type="number" min="0" value="'+z.low+'"></div><div><label>قرب الانتهاء: قبل كم يوماً</label><input id="ssoon" type="number" min="1" value="'+z.soon+'"></div><div><label>هامش الربح للأسعار المقترحة من الكتالوج (%)</label><input id="smar" type="number" min="0" value="'+z.margin+'"></div></div><button class="btn" style="margin-top:16px" onclick="setSave()">حفظ الإعدادات</button></div>'+
-   '<div class="card" style="margin-bottom:15px"><h3>كتالوج الأدوية المركزي</h3><p style="font-size:12px;color:var(--muted);margin-bottom:12px">ملف CSV يضم أسماء الأدوية وتفاصيلها، فتظهر عند كتابة اسم الدواء في قسم المنتجات. إعادة رفع الملف تحدّث الأدوية الموجودة ولا تكرّرها.</p><label class="btn" style="margin:0;cursor:pointer;display:inline-block;font-size:14px;color:#fff">اختيار ملف الكتالوج<input type="file" accept=".csv,text/csv" style="display:none" onchange="importCatalog(this)"></label><div id="cst" style="margin-top:12px;font-size:13px"></div></div>'+
+   (cu.super?'<div class="card" style="margin-bottom:15px"><h3>كتالوج الأدوية المركزي</h3><p style="font-size:12px;color:var(--muted);margin-bottom:12px">ملف CSV يضم أسماء الأدوية وتفاصيلها، فتظهر عند كتابة اسم الدواء في قسم المنتجات. إعادة رفع الملف تحدّث الأدوية الموجودة ولا تكرّرها.</p><label class="btn" style="margin:0;cursor:pointer;display:inline-block;font-size:14px;color:#fff">اختيار ملف الكتالوج<input type="file" accept=".csv,text/csv" style="display:none" onchange="importCatalog(this)"></label><div id="cst" style="margin-top:12px;font-size:13px"></div></div>':'')+
    '<div class="card"><h3>النسخ الاحتياطي</h3><p style="font-size:12px;color:var(--muted);margin-bottom:12px">بياناتك محفوظة في السحابة وتظهر على كل الأجهزة. يمكنك مع ذلك تحميل نسخة احتياطية منها في ملف.</p><button class="btn" onclick="exportData()">تحميل نسخة احتياطية</button></div>';
 }
 var catRes=[],catT=null,catSeq=0;
@@ -888,6 +898,79 @@ function hRender(sl,rl){
   var lbl=new Date(hDay+'T00:00:00').toLocaleDateString('ar-IQ-u-nu-latn',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
   box.innerHTML='<div class="stats">'+[['صافي المبيعات',fmt(sum-rs)],['صافي الأرباح',fmt(pr-rp)],['عدد الفواتير',sl.length],['المرتجعات',fmt(rs)]].map(function(a){return '<div class="card"><div class="sl">'+a[0]+'</div><div class="sv">'+a[1]+'</div></div>'}).join('')+'</div>'+
    '<div class="card"><h3>فواتير '+lbl+'</h3>'+(rows?'<div class="tw"><table><tr><th>الفاتورة</th><th>الوقت</th><th>الأصناف</th><th>الكاشير</th><th>الإجمالي</th><th></th></tr>'+rows+'</table></div>':'<div class="empty">لا توجد مبيعات في هذا اليوم</div>')+'</div>';
+}
+var lastSub=0,SUPPORT_TEL='07738113773',SUPPORT_WA='https://wa.me/9647738113773';
+function contactLinks(){
+  return '<a href="'+SUPPORT_WA+'" target="_blank" rel="noopener">واتساب</a> · <a href="tel:'+SUPPORT_TEL+'"><bdi dir="ltr">'+SUPPORT_TEL+'</bdi></a>';
+}
+function applySub(p){
+  var bn=$('#bn');
+  if(!p)return true;
+  var d=dLeft(p.expires_at);
+  if(!p.active||d<0){showExpired(p,d);return false}
+  if(d<=14){bn.innerHTML='ينتهي اشتراك صيدليتك '+(d===0?'اليوم':'خلال '+d+' يوماً')+' (بتاريخ '+esc(p.expires_at)+'). للتجديد تواصل مع المطور: '+contactLinks();bn.classList.add('show')}
+  else bn.classList.remove('show');
+  return true;
+}
+function showExpired(p,d){
+  clearInterval(syncT);
+  $('#lg').classList.remove('show');
+  var msg=!p.active?'تم إيقاف حساب صيدلية «'+esc(p.name)+'».':'انتهى اشتراك صيدلية «'+esc(p.name)+'» بتاريخ '+esc(p.expires_at)+'.';
+  $('#exc').innerHTML='<h3>'+(p.active?'انتهى الاشتراك':'الحساب موقوف')+'</h3><p style="margin:12px 0;font-size:14px;line-height:1.9">'+msg+'<br>بياناتك محفوظة وتعود فور التجديد.<br>للتجديد تواصل مع المطور:<br>'+contactLinks()+'</p><button class="btn gray" onclick="logout()">تسجيل الخروج</button>';
+  $('#ex').classList.add('show');
+}
+function subCheck(){
+  if(!cu||cu.super||Date.now()-lastSub<300000)return;
+  lastSub=Date.now();
+  api('/rest/v1/pharmacies?id=eq.'+cu.ph+'&select=name,expires_at,active').then(function(rows){if(rows&&rows[0])applySub(rows[0])}).catch(function(){});
+}
+var pCache=[];
+function pharm(){
+  api('/rest/v1/pharmacies?select=id,name,expires_at,active&order=id.asc').then(function(list){
+    pCache=list||[];
+    var act=0,soon=0,exp=0;
+    var rows=pCache.map(function(p){
+      var d=dLeft(p.expires_at),st;
+      if(!p.active)st='<span class="bg r">موقوفة</span>';
+      else if(d<0){st='<span class="bg r">منتهية</span>';exp++}
+      else if(d<=14){st='<span class="bg o">ينتهي خلال '+d+' يوماً</span>';soon++;act++}
+      else{st='<span class="bg g">نشطة</span>';act++}
+      return '<tr><td>'+esc(p.name)+'</td><td>'+st+'</td><td>'+esc(p.expires_at)+'</td><td><button class="btn sm" onclick="pRenew('+p.id+',365)">تجديد سنة</button> <button class="btn sm gray" onclick="pRenew('+p.id+',30)">+30 يوم</button> <button class="btn sm '+(p.active?'red':'gray')+'" onclick="pToggle('+p.id+')">'+(p.active?'إيقاف':'تفعيل')+'</button></td></tr>';
+    }).join('');
+    $('#c').innerHTML='<div class="stats">'+[['عدد الصيدليات',pCache.length],['نشطة',act],['تنتهي قريباً',soon],['منتهية',exp]].map(function(a){return '<div class="card"><div class="sl">'+a[0]+'</div><div class="sv">'+a[1]+'</div></div>'}).join('')+'</div>'+
+     '<div class="card" style="margin-bottom:15px"><h3>إضافة صيدلية جديدة</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end"><div><label>اسم الصيدلية</label><input id="phn"></div><div><label>اسم المدير</label><input id="phm"></div><div><label>بريد المدير</label><input id="phe" type="email" dir="ltr"></div><div><label>كلمة المرور (6 أحرف أو أكثر)</label><input id="php" type="password" dir="ltr" autocomplete="new-password"></div><div><label>مدة الاشتراك بالأيام (14 تجربة، 365 سنة)</label><input id="phd" type="number" min="1" value="14"></div><button class="btn" onclick="pAdd()">إضافة</button></div></div>'+
+     '<div class="card"><h3>الصيدليات</h3><div class="tw"><table><tr><th>الصيدلية</th><th>الحالة</th><th>ينتهي في</th><th></th></tr>'+rows+'</table></div></div>';
+  }).catch(function(){toast('تعذر تحميل الصيدليات')});
+}
+function pAdd(){
+  var n=$('#phn').value.trim(),m=$('#phm').value.trim(),em=$('#phe').value.trim(),pw=$('#php').value,days=Math.floor(Number($('#phd').value));
+  if(!n||!m||!em)return toast('أدخل اسم الصيدلية والمدير والبريد');
+  if(pw.length<6)return toast('كلمة المرور 6 أحرف على الأقل');
+  if(!(days>=1))return toast('مدة الاشتراك غير صحيحة');
+  var uid,pid;
+  authPost('/auth/v1/signup',{email:em,password:pw}).then(function(x){
+    var id=x.d&&((x.d.user&&x.d.user.id)||x.d.id);
+    if(!x.ok||!id)throw new Error(x.d&&(x.d.msg||x.d.error_description)||'فشل إنشاء حساب المدير');
+    uid=id;
+    var e=new Date();e.setDate(e.getDate()+days);
+    return api('/rest/v1/pharmacies',{m:'POST',h:{Prefer:'return=representation'},b:{name:n,expires_at:ymd(e)}});
+  }).then(function(rows){
+    pid=rows[0].id;
+    return api('/rest/v1/profiles',{m:'POST',h:{Prefer:'return=minimal'},b:{user_id:uid,name:m,role:'m',pharmacy_id:pid}});
+  }).then(function(){
+    return api('/rest/v1/settings',{m:'POST',h:{Prefer:'return=minimal'},b:{pharmacy_id:pid,data:{name:n,addr:'',phone:'',low:5,soon:90,margin:30}}});
+  }).then(function(){pharm();toast('تمت إضافة الصيدلية')}).catch(function(e){toast(String(e.message||e).slice(0,110),5000)});
+}
+function pRenew(id,days){
+  var p=pCache.find(function(x){return x.id===id});if(!p)return;
+  var b=new Date(Math.max(Date.now(),new Date(p.expires_at+'T00:00:00').getTime()));
+  b.setDate(b.getDate()+days);
+  api('/rest/v1/pharmacies?id=eq.'+id,{m:'PATCH',h:{Prefer:'return=minimal'},b:{expires_at:ymd(b),active:true}}).then(function(){pharm();toast('تم التجديد حتى '+ymd(b))}).catch(function(){toast('تعذر التجديد')});
+}
+function pToggle(id){
+  var p=pCache.find(function(x){return x.id===id});if(!p)return;
+  if(id===cu.ph&&p.active)return toast('لا يمكن إيقاف صيدليتك أنت');
+  api('/rest/v1/pharmacies?id=eq.'+id,{m:'PATCH',h:{Prefer:'return=minimal'},b:{active:!p.active}}).then(function(){pharm()}).catch(function(){toast('تعذر التعديل')});
 }
 var tdOpen=false,curDay='';
 function setDate(){$('#dt').textContent='📅 '+new Date().toLocaleDateString('ar-IQ-u-nu-latn',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}
